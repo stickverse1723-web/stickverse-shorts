@@ -1,0 +1,189 @@
+name: Daily Short
+
+on:
+  schedule:
+    - cron: '30 2 * * *'    # 08:00 IST (morning slot)
+    - cron: '30 11 * * *'   # 17:00 IST (evening slot)
+  workflow_dispatch:
+    inputs:
+      slot:
+        description: 'Slot: morning or evening (empty = auto)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-short
+  cancel-in-progress: false
+
+jobs:
+  short:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Decide slot
+        id: slot
+        shell: bash
+        run: |
+          SLOT="${{ github.event.inputs.slot }}"
+          if [ -z "$SLOT" ]; then
+            if [ "${{ github.event_name }}" = "schedule" ]; then
+              if [ "${{ github.event.schedule }}" = "30 2 * * *" ]; then SLOT=morning; else SLOT=evening; fi
+            else
+              H=$(date -u +%H)
+              if [ "$H" -lt 7 ]; then SLOT=morning; else SLOT=evening; fi
+            fi
+          fi
+          echo "slot=$SLOT" >> "$GITHUB_OUTPUT"
+          echo "Slot: $SLOT"
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: System dependencies
+        shell: bash
+        run: |
+          set -e
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          fi
+          if ! command -v google-chrome >/dev/null && ! command -v google-chrome-stable >/dev/null && ! command -v chromium >/dev/null && ! command -v chromium-browser >/dev/null; then
+            echo "Installing Google Chrome..."
+            wget -q -O /tmp/chrome.deb https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
+            sudo apt-get update -qq && sudo apt-get install -y -qq /tmp/chrome.deb
+          fi
+          if ! dpkg -s python3-venv >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq python3-venv
+          fi
+          node -v; ffmpeg -version | head -n1; python3 --version
+          command -v google-chrome || command -v google-chrome-stable || command -v chromium || command -v chromium-browser
+
+      - name: Cache models and venv
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.faceless-shorts/venv
+            ~/.faceless-shorts/kokoro
+            ~/.cache/huggingface
+          key: faceless-shorts-v1-${{ runner.os }}
+          restore-keys: faceless-shorts-v1-
+
+      - name: Install skill
+        shell: bash
+        run: |
+          set -e
+          mkdir -p "$HOME/.config/opencode/skills"
+          rm -rf "$HOME/.config/opencode/skills/faceless-shorts"
+          cp -R "$GITHUB_WORKSPACE/skill" "$HOME/.config/opencode/skills/faceless-shorts"
+          SK="$HOME/.config/opencode/skills/faceless-shorts"
+          chmod +x "$SK/scripts/"*.sh "$SK/scripts/py"
+          cp "$GITHUB_WORKSPACE/cloud/upload_youtube.py" "$SK/scripts/upload_youtube.py"
+          chmod +x "$SK/scripts/upload_youtube.py"
+
+      - name: Setup faceless-shorts environment
+        shell: bash
+        run: |
+          set -e
+          bash "$HOME/.config/opencode/skills/faceless-shorts/scripts/setup.sh" | tee "$RUNNER_TEMP/setup.log"
+          grep -q "All set" "$RUNNER_TEMP/setup.log"
+
+      - name: Install OpenCode CLI
+        shell: bash
+        run: |
+          set -e
+          curl -fsSL https://opencode.ai/v2/install | bash
+          echo "$HOME/.opencode/bin" >> "$GITHUB_PATH"
+          "$HOME/.opencode/bin/opencode" --version
+
+      - name: Configure OpenCode (Gemini)
+        shell: bash
+        run: |
+          set -e
+          mkdir -p "$HOME/.config/opencode"
+          cat > "$HOME/.config/opencode/opencode.json" <<'JSON'
+          {
+            "$schema": "https://opencode.ai/config.json",
+            "model": "google/gemini-3-flash-preview",
+            "providers": {
+              "google": {
+                "env": ["GEMINI_API_KEY"]
+              }
+            }
+          }
+          JSON
+
+      - name: Prepare state and prompt
+        shell: bash
+        run: |
+          set -e
+          mkdir -p "$HOME/faceless-shorts"
+          cp state/_published.md state/_playbook.md "$HOME/faceless-shorts/"
+          rm -f "$HOME/faceless-shorts/.last_upload.json"
+          sed "s/__SLOT__/${{ steps.slot.outputs.slot }}/g" cloud/prompt.md > "$RUNNER_TEMP/prompt.txt"
+          date +%s > "$RUNNER_TEMP/start_ts"
+          echo "Published so far:"; cat state/_published.md
+
+      - name: Run agent
+        id: agent
+        shell: bash
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
+          SLOT: ${{ steps.slot.outputs.slot }}
+        run: |
+          set -o pipefail
+          export PATH="$HOME/.opencode/bin:$PATH"
+          opencode --version
+          cd "$HOME/faceless-shorts"
+          timeout --kill-after=30s 5400 opencode run --standalone --auto \
+            -m "google/gemini-3-flash-preview" \
+            "$(cat "$RUNNER_TEMP/prompt.txt")" 2>&1 | tee "$RUNNER_TEMP/agent.log"
+
+      - name: Collect outputs
+        if: always()
+        shell: bash
+        env:
+          AGENT_OUTCOME: ${{ steps.agent.outcome }}
+          AGENT_LOG: ${{ runner.temp }}/agent.log
+        run: |
+          TS=$(cat "$RUNNER_TEMP/start_ts" 2>/dev/null || date +%s)
+          python3 cloud/post_run.py collect --start-ts "$TS" --slot "${{ steps.slot.outputs.slot }}"
+
+      - name: Commit state
+        if: always()
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state projects 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "No state changes to commit."
+          else
+            git commit -m "Daily short $(TZ=Asia/Kolkata date +%F' '%H:%M' IST') (${{ steps.slot.outputs.slot }})"
+            git push
+          fi
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: short-${{ steps.slot.outputs.slot }}-${{ github.run_number }}
+          path: dist/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Verify publish
+        if: always()
+        shell: bash
+        env:
+          AGENT_OUTCOME: ${{ steps.agent.outcome }}
+        run: python3 cloud/post_run.py verify
