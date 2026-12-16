@@ -1,0 +1,63 @@
+{
+  "title": "The Umbrella Kindness #shorts",
+  "voice": "am_puck",
+  "speed": 1.0,
+  "lead": 0.3,
+  "outro": 1.0,
+  "gap": 0.2,
+  "music": "bed",
+  "sources": [
+    "Common wisdom and social psychology",
+    "Principles of character-based hiring"
+  ],
+  "lines": [
+    {
+      "text": "Have you ever helped someone when you have nothing yourself?",
+      "caps": "HELPED *SOMEONE | WITH *NOTHING?"
+    },
+    {
+      "text": "It's pouring rain and you're late for a big interview.",
+      "caps": "POURING *RAIN | BIG *INTERVIEW"
+    },
+    {
+      "text": "You see a stranger shivering under a tree, soaked.",
+      "caps": "*SHIVERING | SOAKED"
+    },
+    {
+      "text": "You have two umbrellas, but one is broken.",
+      "caps": "TWO *UMBRELLAS | ONE *BROKEN"
+    },
+    {
+      "text": "Step one: Give them the good one and keep the broken one.",
+      "caps": "*STEP ONE | GIVE THE *GOOD ONE"
+    },
+    {
+      "text": "You arrive at the office dripping wet and looking like a mess.",
+      "caps": "DRIPPING *WET | LOOKING LIKE A *MESS"
+    },
+    {
+      "text": "Step two: Don't complain. Just smile and wait.",
+      "caps": "*STEP TWO | *SMILE AND WAIT"
+    },
+    {
+      "text": "Then the CEO walks in. It’s the person from the tree.",
+      "caps": "THE *CEO | FROM THE *TREE"
+    },
+    {
+      "text": "They look at your broken umbrella and smile.",
+      "caps": "*BROKEN UMBRELLA | *SMILE"
+    },
+    {
+      "text": "Step three: Realize that kindness always comes back to you.",
+      "caps": "*STEP THREE | KINDNESS *RETURNS"
+    },
+    {
+      "text": "You got the job because character matters more than a resume.",
+      "caps": "CHARACTER *MATTERS | MORE THAN A *RESUME"
+    },
+    {
+      "text": "Would you give your umbrella to a stranger? Tell me below!",
+      "caps": "GIVE YOUR *UMBRELLA? | TELL ME *BELOW!"
+    }
+  ]
+}
