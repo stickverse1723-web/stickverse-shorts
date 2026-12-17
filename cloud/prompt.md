@@ -34,7 +34,7 @@ Today's IST date: run `TZ=Asia/Kolkata date +%F` if you need it.
    - **B. Relatable everyday Indian-life comedy with a twist** (school / office / family / Monday morning / phone / alarm / tiffin / street / classroom)
    - **C. "Which one are you?" mindset / motivation** ending with a direct question to the viewer
    - **D. Dramatic "one small thing caused a huge event" history or "what if" body/science**
-4. **Never repeat any topic or title in `_published.md`** (including videos published earlier today). Choose a clearly different subject and angle.
+4. **Never repeat any topic or title in `_published.md`** (including videos published earlier today). Choose a clearly different subject and angle. Already-published subjects that are OFF LIMITS (including close variants): holding your breath too long; borrowing/lending an umbrella; anything already listed in `_published.md`. Pick a fresh subject from a different area of life (e.g. office, school, family, street food, phone, money, travel).
 5. Style choice for this **`__SLOT__`** slot:
    - **morning**: formats A/B/C -> `stick-story`; format D science/body -> `inside-out`.
    - **evening**: default `stick-story` (use `inside-out` only if your chosen topic is a body/science D explainer).

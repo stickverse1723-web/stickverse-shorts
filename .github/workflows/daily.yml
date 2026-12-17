@@ -118,7 +118,7 @@ jobs:
         shell: bash
         run: |
           set -e
-          mkdir -p "$HOME/.config/opencode"
+          mkdir -p "$HOME/.config/opencode/plugins"
           cat > "$HOME/.config/opencode/opencode.json" <<'JSON'
           {
             "$schema": "https://opencode.ai/config.json",
@@ -130,6 +130,41 @@ jobs:
             }
           }
           JSON
+          # OpenCode treats Gemini per-minute 429s ("Quota exceeded ...") as a fatal
+          # non-retryable error and kills the session mid-run. This plugin retries
+          # rate-limit/overload errors after waiting (honouring RetryInfo delay), so
+          # long runs survive the free-tier per-minute limits.
+          cat > "$HOME/.config/opencode/plugins/gemini-retry.js" <<'JS'
+          import fs from "node:fs";
+          const LOG = process.env.OC_PLUGIN_LOG || "/tmp/oc-retry-plugin.log";
+          function log(line) { try { fs.appendFileSync(LOG, `${new Date().toISOString()} ${line}\n`); } catch {} }
+          export default {
+            id: "gemini-retry",
+            async setup(ctx) {
+              log("plugin loaded version=" + (ctx.app && ctx.app.version));
+              await ctx.session.hook("retry", (event) => {
+                const e = event.error || {};
+                const msg = String(e.message || "");
+                const status = e.status;
+                const isRate = status === 429 || status === 503 || /rate limit|too many requests|resource_exhausted|quota exceeded|high demand|overloaded|unavailable/i.test(msg);
+                const isDaily = /per day|perday|daily limit|requests per day|rpd\b|quota exceeded.*per day/i.test(msg);
+                if (!isRate || isDaily) {
+                  log(`retry attempt=${event.attempt} status=${status} type=${e.type} msg=${msg.slice(0, 200)} -> not retrying (isRate=${isRate} isDaily=${isDaily})`);
+                  return;
+                }
+                let delay = 30000;
+                const m = msg.match(/retry in (\d+(?:\.\d+)?)s/i);
+                if (m) delay = Math.min(65000, Math.max(15000, Math.ceil(parseFloat(m[1]) * 1000) + 5000));
+                const attempt = Number(event.attempt) || 0;
+                log(`retry attempt=${attempt} status=${status} type=${e.type} msg=${msg.slice(0, 200)} -> retry in ${delay}ms`);
+                if (attempt <= 40) {
+                  event.decision = { retry: true, delay };
+                }
+              });
+            },
+          };
+          JS
+          echo "gemini-retry plugin installed"
 
       - name: Prepare state and prompt
         shell: bash
