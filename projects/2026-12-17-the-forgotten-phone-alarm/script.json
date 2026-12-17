@@ -1,0 +1,27 @@
+{
+  "title": "What If The Power Went Out For 3 Days? #shorts",
+  "voice": "am_puck",
+  "speed": 0.88,
+  "lead": 0.35,
+  "outro": 1.0,
+  "gap": 0.3,
+  "music": "bed",
+  "sources": [
+    "American Red Cross, Power Outage Safety (fridge keeps food cold ~4 hours if unopened; a full freezer ~48 hours; use flashlights, not candles; disconnect electronics to avoid surge damage)",
+    "Ready.gov, Water (store at least one gallon of water per person per day)"
+  ],
+  "lines": [
+    { "text": "What would you do if the power went out for three whole days right now?", "caps": "What would *you | do if the *power | went *out | for three *days?" },
+    { "text": "Picture this: it's nine at night, and suddenly your entire house goes pitch black.", "caps": "Picture *this: | nine at *night | everything goes *dark." },
+    { "text": "Step one: do not open your refrigerator door under any circumstances.", "caps": "Step *one: | don't touch | the *fridge." },
+    { "text": "If you keep it closed, your food stays safe for four hours, and a packed freezer holds temperature for nearly two days.", "caps": "Keep it *closed | food stays *cold | four *hours | freezer | two *days." },
+    { "text": "Step two: grab a reliable flashlight, never a candle.", "caps": "Step *two: | grab a *flashlight | not a *candle." },
+    { "text": "Open flames in a dark room are a major hidden fire risk.", "caps": "*Candles? | major *fire | risk." },
+    { "text": "Step three: fill clean containers with drinking water immediately,", "caps": "Step *three: | fill *bottles | with *water," },
+    { "text": "aiming for about one full gallon per person every single day.", "caps": "one *gallon | per *person, | every *day." },
+    { "text": "Step four: unplug all your sensitive electronic devices right away,", "caps": "Step *four: | unplug your | *electronics," },
+    { "text": "because when the power finally rushes back, an electrical surge can fry them in a second.", "caps": "power comes *back | a *surge | can *fry them." },
+    { "text": "Day three arrives, and the ceiling lights finally flicker back on.", "caps": "Day *three: | the *lights | flicker back *on." },
+    { "text": "And because you were prepared for the worst, you stay totally safe and calm.", "caps": "You were *ready, | so you're *fine." }
+  ]
+}
