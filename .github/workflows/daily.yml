@@ -167,8 +167,10 @@ jobs:
               break
             fi
             echo "=== agent attempt $attempt failed model=$MODEL ($(date -u +%H:%M:%S) UTC) ===" | tee -a "$RUNNER_TEMP/agent.log"
+            echo "--- opencode log errors ---" | tee -a "$RUNNER_TEMP/agent.log"
+            grep -E 'level=(ERROR|WARN)' "$HOME/.local/share/opencode/log/opencode.log" 2>/dev/null | tail -n 60 | tee -a "$RUNNER_TEMP/agent.log" || true
             echo "--- opencode log tail ---" | tee -a "$RUNNER_TEMP/agent.log"
-            tail -n 80 "$HOME/.local/share/opencode/log/opencode.log" 2>/dev/null | tee -a "$RUNNER_TEMP/agent.log" || true
+            tail -n 60 "$HOME/.local/share/opencode/log/opencode.log" 2>/dev/null | tee -a "$RUNNER_TEMP/agent.log" || true
             pkill -f 'opencode serve --stdio' 2>/dev/null || true
             rm -f "$HOME/faceless-shorts/.ready.json"
             if [ "$attempt" -lt 3 ]; then

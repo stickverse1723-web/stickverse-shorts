@@ -33,23 +33,24 @@ jobs:
           }
           JSON
 
-      - name: Make test images
+      - name: Make test files
         shell: bash
         run: |
           set -e
           if ! command -v ffmpeg >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; fi
           mkdir -p "$HOME/t"
-          # A: exact contact-sheet dimensions (2196x4652) random noise
-          ffmpeg -v error -y -f lavfi -i "nullsrc=s=2196x4652,geq=random(1)*255:128:128" -frames:v 1 -q:v 3 "$HOME/t/a_sheet_size.jpg"
-          # B: exact contact-sheet dimensions, flat color
-          ffmpeg -v error -y -f lavfi -i "color=c=orange:s=2196x4652" -frames:v 1 -q:v 3 "$HOME/t/b_flat.jpg"
-          # C: known-good dimensions (2200x4300) random noise
-          ffmpeg -v error -y -f lavfi -i "nullsrc=s=2200x4300,geq=random(1)*255:128:128" -frames:v 1 -q:v 3 "$HOME/t/c_2200x4300.jpg"
-          # D: 2196x4264 (art6 contact sheet size)
-          ffmpeg -v error -y -f lavfi -i "nullsrc=s=2196x4264,geq=random(1)*255:128:128" -frames:v 1 -q:v 3 "$HOME/t/d_2196x4264.jpg"
+          ffmpeg -v error -y -f lavfi -i "nullsrc=s=2196x4652,geq=random(1)*255:128:128" -frames:v 1 -q:v 3 "$HOME/t/d_2196x4264.jpg"
+          python3 - <<'PY'
+import random
+words = ["alpha","bravo","charlie","delta","echo","foxtrot","golf","hotel","india","juliet"]
+lines = []
+for i in range(1400):
+    lines.append(f"line {i:04d}: " + " ".join(random.choice(words) for _ in range(14)))
+open("/home/runner/t/big.txt","w").write("\n".join(lines)+"\n")
+PY
           ls -la "$HOME/t"
 
-      - name: Test via tee pipeline
+      - name: "Test X: read big text then image"
         shell: bash
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -57,9 +58,22 @@ jobs:
           export PATH="$HOME/.opencode/bin:$PATH"
           cd "$HOME/t"
           set +e
-          for f in a_sheet_size b_flat c_2200x4300 d_2196x4264; do
-            echo "=== TEST $f ($(date -u +%H:%M:%S) UTC) ==="
-            timeout --kill-after=10s 150 opencode run --standalone --auto -m "google/gemini-3.5-flash-lite" \
-              "Use the read tool on $HOME/t/${f}.jpg, describe what you see in one short sentence, then finish." 2>&1 | tee "$RUNNER_TEMP/t_${f}.log"
-            echo "exit ${PIPESTATUS[0]}"
-          done
+          echo "=== TEST X ($(date -u +%H:%M:%S) UTC) ==="
+          timeout --kill-after=10s 200 opencode run --standalone --auto -m "google/gemini-3.5-flash-lite" \
+            "Call the read tool on $HOME/t/big.txt. Then call the read tool on $HOME/t/d_2196x4264.jpg. Then reply with one sentence describing the image." 2>&1 | tee "$RUNNER_TEMP/tx.log"
+          echo "exit ${PIPESTATUS[0]}"
+          tail -n 25 "$HOME/.local/share/opencode/log/opencode.log" | grep -E "ERROR|WARN|shutdown" || true
+
+      - name: "Test Y: cat big text then image"
+        shell: bash
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          export PATH="$HOME/.opencode/bin:$PATH"
+          cd "$HOME/t"
+          set +e
+          echo "=== TEST Y ($(date -u +%H:%M:%S) UTC) ==="
+          timeout --kill-after=10s 200 opencode run --standalone --auto -m "google/gemini-3.5-flash-lite" \
+            "Run this bash command: cat $HOME/t/big.txt . Then call the read tool on $HOME/t/d_2196x4264.jpg. Then reply with one sentence describing the image." 2>&1 | tee "$RUNNER_TEMP/ty.log"
+          echo "exit ${PIPESTATUS[0]}"
+          tail -n 25 "$HOME/.local/share/opencode/log/opencode.log" | grep -E "ERROR|WARN|shutdown" || true
