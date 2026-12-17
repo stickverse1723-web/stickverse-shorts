@@ -38,7 +38,16 @@ def build(mode, result, upload, issue_url, run_url, stage):
     except Exception:
         dur_txt = "? s"
     buttons = []
-    if mode == "approval":
+    if mode == "test":
+        text = (
+            "✅ <b>Stickverse notifications connected</b>\n\n"
+            "This chat will now get: <b>approval requests</b> (with an Approve/reject on GitHub button), "
+            "<b>published</b> links, and <b>failure</b> alerts.\n"
+            "Nothing is uploaded without your approval on GitHub."
+        )
+        if run_url:
+            buttons.append([{"text": "⚙️ Open GitHub Actions", "url": run_url}])
+    elif mode == "approval":
         text = (
             "🎬 <b>New Short ready for approval</b>\n\n"
             f"<b>{esc(title)}</b>\n"
@@ -83,7 +92,7 @@ def main():
     except Exception:
         pass
     ap = argparse.ArgumentParser()
-    ap.add_argument("mode", choices=("approval", "published", "failed"))
+    ap.add_argument("mode", choices=("approval", "published", "failed", "test"))
     ap.add_argument("--result", default="dist/result.json")
     ap.add_argument("--upload", default="dist/upload.json")
     ap.add_argument("--issue-url", default="")
