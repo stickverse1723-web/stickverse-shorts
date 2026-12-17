@@ -14,6 +14,7 @@ Today's IST date: run `TZ=Asia/Kolkata date +%F` if you need it.
 - Do not ask questions or wait for a reply. Decide everything yourself and finish with the video ready for approval.
 - Never leave a half-finished, unverified, or out-of-range video for approval. If something fails, stop and explain exactly which step failed.
 - Be efficient: aim to finish in 25-45 minutes. Do not loop on the same error more than twice.
+- **NEVER run two renders (or two things writing the same MP4) at the same time.** A render that was moved to the background is still running - wait for it to finish (or kill it and wait for it to die) before starting another. Concurrent renders corrupt the MP4.
 - Never print or write secrets/API keys/tokens into files or replies.
 - Do not commit or push git, and do not edit `/cloud` - the workflow saves `_published.md`, `_playbook.md` and your project itself.
 
@@ -69,11 +70,18 @@ Today's IST date: run `TZ=Asia/Kolkata date +%F` if you need it.
    - Style sheet: only the style's palette/flat shapes/look.
    - Spelling/grammar of every on-screen word (cards, labels, titles, captions).
 3. Fix every problem you find in `src/shots.js` (or `script.json`/kit), then rerun check -> cues -> mix -> sheet -> frames and look again. Repeat until clean. Do not skip re-looking after fixes.
-4. Render the final film: `node tools/capture.mjs video renders/<short-name>.mp4` (full 1080x1920, 30 fps, with `data/mix.wav`; do NOT use `--draft`).
-5. Verify the final MP4 with `ffprobe` and `ffmpeg -i renders/<short-name>.mp4 -af volumedetect -vn -f null -`:
-   - 1080x1920, 30 fps, has audio, **duration 45.0-60.0 s (hard gate; aim 48-58 s)**, mean_volume roughly -25 to -12 dB.
+4. Render the final film (full 1080x1920, 30 fps, with `data/mix.wav`; do NOT use `--draft`). **One render only, never in parallel:**
+   - First make sure nothing is rendering: `pkill -f 'capture.mjs video' 2>/dev/null; pkill -f 'ffmpeg.*renders/' 2>/dev/null; sleep 2; rm -f renders/*.lock; pgrep -af 'capture.mjs|ffmpeg' || echo RENDER_CLEAN`
+   - Run: `node tools/capture.mjs video renders/<short-name>.mp4`
+   - A full render takes roughly 3-6 minutes, so the shell tool may move it to the background. That is NOT finished - do NOT run it again. Wait for the **final line** `renders/<short-name>.mp4 (N frames, ...)` and for `pgrep -af 'capture.mjs video|ffmpeg.*renders/'` to print nothing before doing anything else. (`capture.mjs` also refuses to start a second render and writes to a temp file, renaming it only on success - let it work.)
+   - If it truly failed/was killed: `pkill -9 -f 'capture.mjs video'; pkill -9 -f 'ffmpeg.*renders/'; sleep 2; rm -f renders/*.lock renders/*.tmp-*.mp4`, then run it once again.
+5. Verify the final MP4 (ALL checks must pass):
+   - `pgrep -af 'capture.mjs video|ffmpeg.*renders/'` prints nothing (render fully finished; file no longer being written).
+   - `ffprobe -v error -show_entries format=duration:stream=codec_type,width,height,r_frame_rate -of json renders/<short-name>.mp4` -> 1080x1920, 30 fps, has video + audio, **duration 45.0-60.0 s (hard gate; aim 48-58 s)**.
+   - **Full decode integrity check:** `ffmpeg -v error -xerror -nostdin -i renders/<short-name>.mp4 -f null -` must exit 0 and print NOTHING. Any output (e.g. "Invalid NAL unit size", "Error splitting", "moov atom not found", "Invalid data") means the MP4 is corrupt - kill leftovers and re-render once; never submit a corrupt file.
+   - `ffmpeg -i renders/<short-name>.mp4 -af volumedetect -vn -f null -` -> mean_volume roughly -25 to -12 dB (and no decoder errors in the output).
    - If the final duration is outside 45.0-60.0 s: go back to Step 2 (extend/trim the script, re-run voice/words, adjust shots/captions, mix, QA sheet, re-render). Never submit an out-of-range video.
-   - Extract 3 frames from the final MP4 at key times (`ffmpeg -y -ss <t> -i renders/<short-name>.mp4 -frames:v 1 review/final_<t>.jpg`) and `read` them to confirm the MP4 matches what you QA'd.
+   - Extract 3 frames from the final MP4 at key times (`ffmpeg -y -ss <t> -i renders/<short-name>.mp4 -frames:v 1 review/final_<t>.jpg`) and `read` them to confirm the MP4 matches what you QA'd (these must be extracted from the finished MP4, after the render process has exited).
 
 ## Step 4 - Prepare the upload request (DO NOT upload)
 1. Metadata:

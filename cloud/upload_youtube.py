@@ -7,7 +7,8 @@ Run from the GitHub Actions runner with env:
   python3 upload_youtube.py --file renders/name.mp4 --title "Title #shorts" \
       --description "1-2 sentences #shorts" --tags "shorts,stickman,story,animation,motivation" --category 27
 
-Validates everything first (title, tags, category, video file with ffprobe, duration 45-60 s), then does a
+Validates everything first (title, tags, category, video file with ffprobe, duration 45-60 s, full ffmpeg
+decode-integrity check so a corrupt/truncated MP4 is rejected), then does a
 resumable upload, prints UPLOAD_OK <url>, and writes ~/faceless-shorts/.last_upload.json. Add --validate-only
 to check a video/title/tags without any network call or upload. Exits non-zero on any problem.
 """
@@ -49,6 +50,23 @@ def probe_video(path: Path):
     return dur, w, h, a.get("codec_name", "?")
 
 
+def verify_decodes(path: Path, timeout=600):
+    """Decode the whole file (video + audio) with ffmpeg and fail on ANY decoder error or non-zero exit.
+    Catches corrupt, truncated or partially-written MP4s that ffprobe metadata checks alone miss."""
+    try:
+        r = subprocess.run(["ffmpeg", "-v", "error", "-xerror", "-nostdin", "-i", str(path),
+                            "-map", "0:v:0", "-map", "0:a:0", "-f", "null", "-"],
+                           capture_output=True, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        fail(f"full decode check timed out after {timeout}s: {path}")
+    except Exception as e:
+        fail(f"full decode check could not run ffmpeg on {path}: {e}")
+    err = (r.stderr or "").strip()
+    if r.returncode != 0 or err:
+        first = err.splitlines()[0][:300] if err else f"exit {r.returncode}"
+        fail(f"video is corrupt or does not decode cleanly (ffmpeg exit {r.returncode}: {first}) - refusing to publish")
+
+
 def validate(a):
     title = a.title.strip()
     desc = a.description.strip()
@@ -88,6 +106,7 @@ def validate(a):
     if size > 300 * 1024 * 1024:
         fail(f"video file is too large for a Short ({size/1e6:.1f} MB): {p}")
     dur, w, h, acodec = probe_video(p)
+    verify_decodes(p)
     return title, desc, tags, p, size, dur, w, h
 
 

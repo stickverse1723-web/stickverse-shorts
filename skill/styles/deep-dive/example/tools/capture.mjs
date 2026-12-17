@@ -104,19 +104,42 @@ else {
       if (r.status) throw new Error('ffmpeg: ' + r.stderr); console.log(`${out} (${n} frames, every ${step} s)`);
     } else if (mode === 'video') {
       const out = path.resolve(ROOT, rest[0] || 'renders/video.mp4'); fs.mkdirSync(path.dirname(out), { recursive: true });
-      const mix = path.join(ROOT, 'data/mix.wav'), hasMix = fs.existsSync(mix), a0 = rest[1] ? +rest[1] : 0, a1 = rest[2] ? Math.min(+rest[2], dur) : dur, n = Math.round((a1 - a0) * FPS);
-      const ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', String(FPS), '-i', '-',
-        ...(hasMix ? ['-ss', String(a0), '-t', String(a1 - a0), '-i', mix] : ['-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo']), '-map', '0:v', '-map', '1:a',
-        '-c:v', 'libx264', '-preset', flags.has('--draft') ? 'ultrafast' : 'veryfast', '-crf', flags.has('--draft') ? '28' : '18', '-pix_fmt', 'yuv420p',
-        '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', out], { stdio: ['pipe', 'inherit', 'inherit'] });
-      const t0 = Date.now();
-      for (let i = 0; i < n; i++) {
-        const b = jpg(await P.ev(FRAME(a0 + i / FPS, flags.has('--draft') ? 0.8 : 0.93)));
-        if (!ff.stdin.write(b)) await new Promise((r) => ff.stdin.once('drain', r));
-        if (i % 150 === 0) process.stdout.write(`\r${i}/${n} frames`);
+      // Safety: one render at a time, written to a private temp file and atomically renamed only on success.
+      // Two concurrent renders (or a killed render) must never be able to corrupt the final MP4.
+      const lock = out + '.lock';
+      const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
+      if (fs.existsSync(lock)) {
+        const old = parseInt(fs.readFileSync(lock, 'utf8'), 10);
+        if (old && old !== process.pid && alive(old)) throw new Error(`another render is already writing ${out} (pid ${old}). Wait for it to finish or kill it first; do NOT start a second render.`);
+        fs.rmSync(lock, { force: true });
       }
-      ff.stdin.end(); await new Promise((r) => ff.on('close', r));
-      console.log(`\r${out} (${n} frames, ${hasMix ? 'with data/mix.wav' : 'SILENT: no data/mix.wav'}, ${((Date.now() - t0) / 1000).toFixed(0)} s)`);
+      fs.writeFileSync(lock, String(process.pid));
+      const tmp = `${out}.tmp-${process.pid}.mp4`;
+      let ff = null, ok = false;
+      try {
+        const mix = path.join(ROOT, 'data/mix.wav'), hasMix = fs.existsSync(mix), a0 = rest[1] ? +rest[1] : 0, a1 = rest[2] ? Math.min(+rest[2], dur) : dur, n = Math.round((a1 - a0) * FPS);
+        ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', String(FPS), '-i', '-',
+          ...(hasMix ? ['-ss', String(a0), '-t', String(a1 - a0), '-i', mix] : ['-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo']), '-map', '0:v', '-map', '1:a',
+          '-c:v', 'libx264', '-preset', flags.has('--draft') ? 'ultrafast' : 'veryfast', '-crf', flags.has('--draft') ? '28' : '18', '-pix_fmt', 'yuv420p',
+          '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', '-f', 'mp4', tmp], { stdio: ['pipe', 'inherit', 'inherit'] });
+        ff.stdin.on('error', () => {});
+        const exitP = new Promise((res) => ff.on('close', (code, sig) => res({ code, sig })));
+        const t0 = Date.now();
+        for (let i = 0; i < n; i++) {
+          const b = jpg(await P.ev(FRAME(a0 + i / FPS, flags.has('--draft') ? 0.8 : 0.93)));
+          if (!ff.stdin.write(b)) await new Promise((r) => ff.stdin.once('drain', r));
+          if (i % 150 === 0) process.stdout.write(`\r${i}/${n} frames`);
+        }
+        ff.stdin.end();
+        const { code, sig } = await exitP;
+        if (code !== 0) throw new Error(`ffmpeg failed (exit ${code}, signal ${sig || 'none'}) - ${tmp} is incomplete, NOT promoted to ${out}`);
+        fs.renameSync(tmp, out);
+        ok = true;
+        console.log(`\r${out} (${n} frames, ${hasMix ? 'with data/mix.wav' : 'SILENT: no data/mix.wav'}, ${((Date.now() - t0) / 1000).toFixed(0)} s)`);
+      } finally {
+        if (!ok) { try { if (ff && ff.exitCode === null) ff.kill('SIGKILL'); } catch {} try { fs.rmSync(tmp, { force: true }); } catch {} }
+        try { if (fs.readFileSync(lock, 'utf8') === String(process.pid)) fs.rmSync(lock, { force: true }); } catch {}
+      }
     } else console.log('modes: check · cues · sheet · frames · video · preview');
   } finally { P.close(); srv.close(); }
 }
