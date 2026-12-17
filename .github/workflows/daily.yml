@@ -3,7 +3,7 @@ name: Daily Short
 # Morning 09:00 IST = 03:30 UTC | Evening 17:00 IST = 11:30 UTC
 on:
   schedule:
-    - cron: '0 3 * * *'    # 09:00 IST (morning slot)
+    - cron: '30 3 * * *'    # 09:00 IST (morning slot)
     - cron: '30 11 * * *'   # 17:00 IST (evening slot)
   workflow_dispatch:
     inputs:
@@ -45,7 +45,7 @@ jobs:
           SLOT="${{ github.event.inputs.slot }}"
           if [ -z "$SLOT" ]; then
             if [ "${{ github.event_name }}" = "schedule" ]; then
-              if [ "${{ github.event.schedule }}" = "0 3 * * *" ]; then SLOT=morning; else SLOT=evening; fi
+              if [ "${{ github.event.schedule }}" = "30 3 * * *" ]; then SLOT=morning; else SLOT=evening; fi
             else
               H=$(date -u +%H)
               if [ "$H" -lt 8 ]; then SLOT=morning; else SLOT=evening; fi
