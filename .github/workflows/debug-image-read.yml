@@ -1,0 +1,67 @@
+name: Debug image read
+
+on:
+  workflow_dispatch:
+
+jobs:
+  debug:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Install OpenCode CLI
+        shell: bash
+        run: |
+          set -e
+          curl -fsSL https://opencode.ai/v2/install | bash
+          echo "$HOME/.opencode/bin" >> "$GITHUB_PATH"
+          "$HOME/.opencode/bin/opencode" --version
+
+      - name: Configure OpenCode (Gemini)
+        shell: bash
+        run: |
+          set -e
+          mkdir -p "$HOME/.config/opencode"
+          cat > "$HOME/.config/opencode/opencode.json" <<'JSON'
+          {
+            "$schema": "https://opencode.ai/config.json",
+            "model": "google/gemini-3.5-flash-lite",
+            "providers": {
+              "google": {
+                "env": ["GEMINI_API_KEY"]
+              }
+            }
+          }
+          JSON
+
+      - name: Make test image
+        shell: bash
+        run: |
+          if ! command -v ffmpeg >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; fi
+          mkdir -p "$HOME/t"
+          ffmpeg -v error -y -f lavfi -i "testsrc2=s=1080x1920" -frames:v 1 -q:v 3 "$HOME/t/test.jpg"
+          ffmpeg -v error -y -f lavfi -i "color=c=orange:s=1080x1920" -vf "drawtext=text='HELLO':fontsize=180:fontcolor=black:x=(w-text_w)/2:y=(h-text_h)/2" -frames:v 1 -q:v 3 "$HOME/t/big.jpg" 2>/dev/null || cp "$HOME/t/test.jpg" "$HOME/t/big.jpg"
+          ls -la "$HOME/t"
+
+      - name: Read small image
+        shell: bash
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          export PATH="$HOME/.opencode/bin:$PATH"
+          cd "$HOME/t"
+          set +e
+          timeout --kill-after=10s 150 opencode run --standalone --auto -m "google/gemini-3.5-flash-lite" "Use the read tool on $HOME/t/test.jpg, describe what you see in one short sentence, then finish." > "$RUNNER_TEMP/r1.log" 2>&1
+          echo "small exit=$?" | tee -a "$RUNNER_TEMP/r1.log"
+          cat "$RUNNER_TEMP/r1.log"
+
+      - name: Read large image
+        shell: bash
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          export PATH="$HOME/.opencode/bin:$PATH"
+          cd "$HOME/t"
+          set +e
+          timeout --kill-after=10s 150 opencode run --standalone --auto -m "google/gemini-3.5-flash-lite" "Use the read tool on $HOME/t/big.jpg, describe what you see in one short sentence, then finish." > "$RUNNER_TEMP/r2.log" 2>&1
+          echo "big exit=$?" | tee -a "$RUNNER_TEMP/r2.log"
+          cat "$RUNNER_TEMP/r2.log"
