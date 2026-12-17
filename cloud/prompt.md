@@ -14,7 +14,8 @@ Today's IST date: run `TZ=Asia/Kolkata date +%F` if you need it.
 - Do not ask questions or wait for a reply. Decide everything yourself and finish with the video ready for approval.
 - Never leave a half-finished, unverified, or out-of-range video for approval. If something fails, stop and explain exactly which step failed.
 - Be efficient: aim to finish in 25-45 minutes. Do not loop on the same error more than twice.
-- **NEVER run two renders (or two things writing the same MP4) at the same time.** A render that was moved to the background is still running - wait for it to finish (or kill it and wait for it to die) before starting another. Concurrent renders corrupt the MP4.
+- **NEVER run two renders (or two things writing the same MP4) at the same time.** A render that was moved to the background is still running - wait for it to finish (or use `bash "$SKILL/scripts/render_guard.sh" reset` and wait for `RENDER_RESET_DONE`) before starting another. Concurrent renders corrupt the MP4.
+- **NEVER use process-kill commands by name** (p-kill/killall). The agent's own process carries this prompt in its arguments; use `bash "$SKILL/scripts/render_guard.sh" check` or `reset` instead.
 - Never print or write secrets/API keys/tokens into files or replies.
 - Do not commit or push git, and do not edit `/cloud` - the workflow saves `_published.md`, `_playbook.md` and your project itself.
 
@@ -34,7 +35,7 @@ Today's IST date: run `TZ=Asia/Kolkata date +%F` if you need it.
    - **B. Relatable everyday Indian-life comedy with a twist** (school / office / family / Monday morning / phone / alarm / tiffin / street / classroom)
    - **C. "Which one are you?" mindset / motivation** ending with a direct question to the viewer
    - **D. Dramatic "one small thing caused a huge event" history or "what if" body/science**
-4. **Never repeat any topic or title in `_published.md`** (including videos published earlier today). Choose a clearly different subject and angle. Already-published subjects that are OFF LIMITS (including close variants): holding your breath too long; borrowing/lending an umbrella; anything already listed in `_published.md`. Pick a fresh subject from a different area of life (e.g. office, school, family, street food, phone, money, travel).
+4. **Never repeat any topic or title in `_published.md`** (including videos published earlier today). Choose a clearly different subject and angle. Already-published subjects that are OFF LIMITS (including close variants): holding your breath too long; borrowing/lending an umbrella; anything already listed in `_published.md`. Pick a fresh subject from a different area of life (e.g. office, school, family, street food, phone, money, travel). Fresh topic ideas you may use or adapt: a stranger sharing his last samosa; the office printer that jams every Monday; a lost slipper at a temple; the last bus home; a tiffin swapped by mistake; a neighbour's Wi-Fi secret; an old bicycle bell; a rainy-day school peon.
 5. Style choice for this **`__SLOT__`** slot:
    - **morning**: formats A/B/C -> `stick-story`; format D science/body -> `inside-out`.
    - **evening**: default `stick-story` (use `inside-out` only if your chosen topic is a body/science D explainer).
@@ -71,12 +72,13 @@ Today's IST date: run `TZ=Asia/Kolkata date +%F` if you need it.
    - Spelling/grammar of every on-screen word (cards, labels, titles, captions).
 3. Fix every problem you find in `src/shots.js` (or `script.json`/kit), then rerun check -> cues -> mix -> sheet -> frames and look again. Repeat until clean. Do not skip re-looking after fixes.
 4. Render the final film (full 1080x1920, 30 fps, with `data/mix.wav`; do NOT use `--draft`). **One render only, never in parallel:**
-   - First make sure nothing is rendering: `pkill -f 'capture.mjs video' 2>/dev/null; pkill -f 'ffmpeg.*renders/' 2>/dev/null; sleep 2; rm -f renders/*.lock; pgrep -af 'capture.mjs|ffmpeg' || echo RENDER_CLEAN`
+   - First make sure nothing is rendering: run `bash "$SKILL/scripts/render_guard.sh" reset` (from the project folder). It must print `RENDER_RESET_DONE`; it only stops stale `node`/`ffmpeg`/Chrome processes and clears the lock, and never touches the agent.
    - Run: `node tools/capture.mjs video renders/<short-name>.mp4`
-   - A full render takes roughly 3-6 minutes, so the shell tool may move it to the background. That is NOT finished - do NOT run it again. Wait for the **final line** `renders/<short-name>.mp4 (N frames, ...)` and for `pgrep -af 'capture.mjs video|ffmpeg.*renders/'` to print nothing before doing anything else. (`capture.mjs` also refuses to start a second render and writes to a temp file, renaming it only on success - let it work.)
-   - If it truly failed/was killed: `pkill -9 -f 'capture.mjs video'; pkill -9 -f 'ffmpeg.*renders/'; sleep 2; rm -f renders/*.lock renders/*.tmp-*.mp4`, then run it once again.
+   - A full render takes roughly 3-6 minutes, so the shell tool may move it to the background. That is NOT finished - do NOT run it again. Wait for the **final line** `renders/<short-name>.mp4 (N frames, ...)` and then run `bash "$SKILL/scripts/render_guard.sh" check` until it prints `RENDER_CLEAN` before doing anything else. (`capture.mjs` also refuses to start a second render and writes to a temp file, renaming it only on success - let it work.)
+   - If it truly failed/was killed: run `bash "$SKILL/scripts/render_guard.sh" reset`, then run the render once again.
+   - **NEVER run process-kill commands by name against renders** (no p-kill / killall patterns): your own agent process carries this prompt in its argument list, so a name match would terminate your own session. Only use `render_guard.sh`.
 5. Verify the final MP4 (ALL checks must pass):
-   - `pgrep -af 'capture.mjs video|ffmpeg.*renders/'` prints nothing (render fully finished; file no longer being written).
+   - `bash "$SKILL/scripts/render_guard.sh" check` prints `RENDER_CLEAN` (render fully finished; file no longer being written).
    - `ffprobe -v error -show_entries format=duration:stream=codec_type,width,height,r_frame_rate -of json renders/<short-name>.mp4` -> 1080x1920, 30 fps, has video + audio, **duration 45.0-60.0 s (hard gate; aim 48-58 s)**.
    - **Full decode integrity check:** `ffmpeg -v error -xerror -nostdin -i renders/<short-name>.mp4 -f null -` must exit 0 and print NOTHING. Any output (e.g. "Invalid NAL unit size", "Error splitting", "moov atom not found", "Invalid data") means the MP4 is corrupt - kill leftovers and re-render once; never submit a corrupt file.
    - `ffmpeg -i renders/<short-name>.mp4 -af volumedetect -vn -f null -` -> mean_volume roughly -25 to -12 dB (and no decoder errors in the output).

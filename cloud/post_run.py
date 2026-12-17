@@ -102,7 +102,7 @@ def collect(start_ts: float, slot: str):
     word_count = None
 
     if agent_outcome != "success":
-        reasons.append(f"agent step outcome = {agent_outcome}")
+        print(f"NOTE: agent step outcome = {agent_outcome}; will still accept a valid .ready.json + MP4 if present.")
     if not READY.is_file():
         reasons.append("agent did not write ~/faceless-shorts/.ready.json (no upload request was prepared)")
     else:
@@ -157,7 +157,7 @@ def collect(start_ts: float, slot: str):
         except Exception as e:
             reasons.append(f"could not read/validate .ready.json: {type(e).__name__}: {e}")
 
-    ok = ready and agent_outcome == "success"
+    ok = ready
     result = {
         "ok": ok, "ready": ready, "slot": slot, "title": title, "file": file_name,
         "duration": round(dur, 2) if dur is not None else None, "width": w, "height": h,
@@ -192,14 +192,16 @@ def verify_ready():
         print("NOT READY: no result.json")
         sys.exit(1)
     r = json.loads(rp.read_text(encoding="utf-8"))
-    agent_ok = os.environ.get("AGENT_OUTCOME", r.get("agent_outcome", "")) == "success"
-    if r.get("ok") and agent_ok:
+    if r.get("ok") and r.get("ready"):
+        note = ""
+        if os.environ.get("AGENT_OUTCOME", r.get("agent_outcome", "")) != "success":
+            note = f"\n\nNote: the agent CLI exited non-zero ({os.environ.get('AGENT_OUTCOME', r.get('agent_outcome'))}) during shutdown, but the produced video and .ready.json passed every validation."
         write_summary(f"## PRODUCE PASSED - WAITING FOR APPROVAL\n{r.get('title')} ({r.get('duration')} s)\n\n"
-                      "Nothing has been uploaded yet. Approve the `publish` job to upload it.")
+                      "Nothing has been uploaded yet. Approve the `publish` job to upload it." + note)
         print("READY FOR APPROVAL", r.get("title"))
         sys.exit(0)
     reasons = list(r.get("reasons") or [])
-    if not agent_ok:
+    if not reasons and os.environ.get("AGENT_OUTCOME", r.get("agent_outcome", "")) != "success":
         reasons.insert(0, f"agent step outcome = {os.environ.get('AGENT_OUTCOME', 'unknown')}")
     write_summary("## PRODUCE FAILED - NOTHING UPLOADED\n" + "\n".join("- " + x for x in reasons)
                   + "\n\nCheck the agent log artifact for the failing step.")

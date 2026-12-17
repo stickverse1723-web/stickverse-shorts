@@ -98,6 +98,8 @@ jobs:
           chmod +x "$SK/scripts/"*.sh "$SK/scripts/py"
           cp "$GITHUB_WORKSPACE/cloud/upload_youtube.py" "$SK/scripts/upload_youtube.py"
           chmod +x "$SK/scripts/upload_youtube.py"
+          cp "$GITHUB_WORKSPACE/cloud/render_guard.sh" "$SK/scripts/render_guard.sh"
+          chmod +x "$SK/scripts/render_guard.sh"
 
       - name: Setup faceless-shorts environment
         shell: bash
@@ -179,6 +181,9 @@ jobs:
 
       - name: Run agent (produce only, no upload)
         id: agent
+        # Keep going so Verify-ready can accept a completed Short even if the CLI exited non-zero
+        # during its own shutdown; it still fails the job if .ready.json is missing/invalid.
+        continue-on-error: true
         shell: bash
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -190,7 +195,7 @@ jobs:
           cd "$HOME/faceless-shorts"
           : > "$RUNNER_TEMP/agent.log"
           AGENT_OK=0
-          MODELS=("google/gemini-3.5-flash-lite" "google/gemini-3.1-flash-lite" "google/gemini-flash-lite-latest")
+          MODELS=("google/gemini-3.5-flash-lite" "google/gemini-flash-lite-latest" "google/gemini-flash-lite-latest")
           for idx in 0 1 2; do
             MODEL="${MODELS[$idx]}"
             attempt=$((idx + 1))
@@ -201,11 +206,32 @@ jobs:
               AGENT_OK=1
               break
             fi
+            # The CLI sometimes exits non-zero during its own shutdown even though the work finished
+            # (e.g. "received SIGTERM again during shutdown"). If the agent already wrote a valid
+            # upload request, accept the product instead of throwing away a completed Short.
+            if [ -f "$HOME/faceless-shorts/.ready.json" ] && [ -s "$HOME/faceless-shorts/.ready.json" ]; then
+              echo "=== agent attempt $attempt exited non-zero but .ready.json exists - accepting product ===" | tee -a "$RUNNER_TEMP/agent.log"
+              AGENT_OK=1
+              break
+            fi
             echo "=== agent attempt $attempt failed model=$MODEL ($(date -u +%H:%M:%S) UTC) ===" | tee -a "$RUNNER_TEMP/agent.log"
             echo "--- opencode log errors ---" | tee -a "$RUNNER_TEMP/agent.log"
-            grep -E 'level=(ERROR|WARN)' "$HOME/.local/share/opencode/log/opencode.log" 2>/dev/null | tail -n 60 | tee -a "$RUNNER_TEMP/agent.log" || true
-            echo "--- opencode log tail ---" | tee -a "$RUNNER_TEMP/agent.log"
-            tail -n 60 "$HOME/.local/share/opencode/log/opencode.log" 2>/dev/null | tee -a "$RUNNER_TEMP/agent.log" || true
+            for lf in "$HOME/.local/share/opencode/log/"opencode*.log; do
+              [ -f "$lf" ] || continue
+              echo "## $lf" >> "$RUNNER_TEMP/agent.log"
+              grep -E 'level=(ERROR|WARN)' "$lf" 2>/dev/null | tail -n 40 | tee -a "$RUNNER_TEMP/agent.log" || true
+            done
+            echo "--- opencode log tails (shutdown/error lines) ---" | tee -a "$RUNNER_TEMP/agent.log"
+            for lf in "$HOME/.local/share/opencode/log/"opencode*.log; do
+              [ -f "$lf" ] || continue
+              echo "## $lf (size $(stat -c%s "$lf" 2>/dev/null))" >> "$RUNNER_TEMP/agent.log"
+              grep -E 'shutdown started|drain|ModelUnavailable|rate|quota|SIGTERM|SIGKILL|failed' "$lf" 2>/dev/null | tail -n 25 | tee -a "$RUNNER_TEMP/agent.log" || true
+              tail -n 8 "$lf" 2>/dev/null | tee -a "$RUNNER_TEMP/agent.log" || true
+            done
+            echo "--- retry plugin log ---" | tee -a "$RUNNER_TEMP/agent.log"
+            tail -n 40 /tmp/oc-retry-plugin.log 2>/dev/null | tee -a "$RUNNER_TEMP/agent.log" || echo "(no plugin log)"
+            echo "--- logs dir ---" | tee -a "$RUNNER_TEMP/agent.log"
+            ls -la "$HOME/.local/share/opencode/log/" 2>/dev/null | tee -a "$RUNNER_TEMP/agent.log" || true
             pkill -f 'opencode serve --stdio' 2>/dev/null || true
             rm -f "$HOME/faceless-shorts/.ready.json"
             if [ "$attempt" -lt 3 ]; then
