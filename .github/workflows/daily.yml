@@ -153,9 +153,25 @@ jobs:
           export PATH="$HOME/.opencode/bin:$PATH"
           opencode --version
           cd "$HOME/faceless-shorts"
-          timeout --kill-after=30s 4500 opencode run --standalone --auto \
-            -m "google/gemini-3.5-flash-lite" \
-            "$(cat "$RUNNER_TEMP/prompt.txt")" 2>&1 | tee "$RUNNER_TEMP/agent.log"
+          : > "$RUNNER_TEMP/agent.log"
+          AGENT_OK=0
+          for attempt in 1 2; do
+            echo "=== agent attempt $attempt ($(date -u +%H:%M:%S) UTC) ===" | tee -a "$RUNNER_TEMP/agent.log"
+            if timeout --kill-after=30s 2400 opencode run --standalone --auto \
+              -m "google/gemini-3.5-flash-lite" \
+              "$(cat "$RUNNER_TEMP/prompt.txt")" 2>&1 | tee -a "$RUNNER_TEMP/agent.log"; then
+              AGENT_OK=1
+              break
+            fi
+            echo "=== agent attempt $attempt failed ($(date -u +%H:%M:%S) UTC) ===" | tee -a "$RUNNER_TEMP/agent.log"
+            pkill -f 'opencode serve --stdio' 2>/dev/null || true
+            if [ "$attempt" = "1" ]; then
+              rm -f "$HOME/faceless-shorts/.ready.json"
+              echo "Retrying the agent once in 45s..."
+              sleep 45
+            fi
+          done
+          [ "$AGENT_OK" = "1" ]
 
       - name: Collect outputs
         id: collect
