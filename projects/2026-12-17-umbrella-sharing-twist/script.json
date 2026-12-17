@@ -1,0 +1,27 @@
+{
+  "title": "What If The Power Went Out For 3 Days?",
+  "voice": "am_puck",
+  "speed": 1.0,
+  "lead": 0.35,
+  "outro": 1.0,
+  "gap": 0.26,
+  "music": "bed",
+  "sources": [
+    "American Red Cross, Power Outage Safety (fridge keeps food cold ~4 hours if unopened; a full freezer ~48 hours; use flashlights, not candles; disconnect electronics to avoid surge damage)",
+    "Ready.gov, Water (store at least one gallon of water per person per day)"
+  ],
+  "lines": [
+    { "text": "What would you do if the power went out for three whole days in the middle of winter?", "caps": "What would *you | do if the *power | went *out | in *winter?" },
+    { "text": "It's nine at night, a fierce blizzard is howling outside, and suddenly everything goes completely dark.", "caps": "Nine at *night | a fierce *blizzard | everything goes *dark." },
+    { "text": "Step one: don't touch the kitchen fridge.", "caps": "Step *one: | don't touch | the *fridge." },
+    { "text": "If you keep it closed, your food stays cold for about four hours, and a full freezer lasts two solid days.", "caps": "Keep it *closed | food stays *cold | four *hours | freezer *lasts | two *days." },
+    { "text": "Step two: grab a heavy duty flashlight, absolutely not a candle.", "caps": "Step *two: | grab a *flashlight | not a *candle." },
+    { "text": "Candles in dark rooms during a blackout are a massive fire hazard.", "caps": "Candles and *dark | rooms are | a *fire hazard." },
+    { "text": "Step three: fill clean bottles with safe drinking water right away,", "caps": "Step *three: | fill clean *bottles | with *water | right *away," },
+    { "text": "aiming for about one gallon per person, every single day.", "caps": "one *gallon | per *person, | every *day." },
+    { "text": "Step four: unplug all your sensitive electronics from the wall sockets,", "caps": "Step *four: | unplug all | your *electronics," },
+    { "text": "because when the power eventually returns, a sudden electrical surge can fry every single one of them.", "caps": "power returns *back | a *surge | can *fry them." },
+    { "text": "Day three: the neighborhood lights finally flicker back on.", "caps": "Day *three: | the *lights | flicker back *on." },
+    { "text": "And because you prepared properly from the very start, you're totally safe and completely fine.", "caps": "You were *ready, | so you're *totally fine." }
+  ]
+}
