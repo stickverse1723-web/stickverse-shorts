@@ -33,40 +33,45 @@ jobs:
           }
           JSON
 
-      - name: Make test files
+      - name: System deps + example project with Chrome sheet
         shell: bash
         run: |
           set -e
           if ! command -v ffmpeg >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; fi
+          if ! command -v google-chrome >/dev/null && ! command -v google-chrome-stable >/dev/null; then
+            wget -q -O /tmp/chrome.deb https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
+            sudo apt-get update -qq && sudo apt-get install -y -qq /tmp/chrome.deb
+          fi
           mkdir -p "$HOME/t"
-          ffmpeg -v error -y -f lavfi -i "nullsrc=s=2196x4652,geq=random(1)*255:128:128" -frames:v 1 -q:v 3 "$HOME/t/d_2196x4264.jpg"
-          seq 1 1500 | awk '{print "line "$0" alpha bravo charlie delta echo foxtrot golf hotel india juliet alpha bravo charlie delta"}' > "$HOME/t/big.txt"
-          ls -la "$HOME/t"
+          git clone -q --depth 1 https://github.com/stickverse1723-web/stickverse-shorts.git "$HOME/t/repo"
+          cp -R "$HOME/t/repo/skill/styles/stick-story/example" "$HOME/t/proj"
+          cd "$HOME/t/proj"
+          node tools/capture.mjs check | tail -n 4
+          node tools/capture.mjs sheet review/all.jpg 0.5 10
+          ls -la review/
+          echo "--- memory ---"
+          free -m
+          (cat /sys/fs/cgroup/memory.max /sys/fs/cgroup/memory.peak 2>/dev/null) || true
+          echo "--- leftover chrome ---"
+          pgrep -af chrome | head -n 5 || true
 
-      - name: "Test X: read big text then image"
+      - name: "Test: read sheet image after Chrome sheet (relative path, cwd=proj)"
         shell: bash
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
           export PATH="$HOME/.opencode/bin:$PATH"
-          cd "$HOME/t"
+          cd "$HOME/t/proj"
           set +e
-          echo "=== TEST X ($(date -u +%H:%M:%S) UTC) ==="
-          timeout --kill-after=10s 200 opencode run --standalone --auto -m "google/gemini-3.5-flash-lite" \
-            "Call the read tool on $HOME/t/big.txt. Then call the read tool on $HOME/t/d_2196x4264.jpg. Then reply with one sentence describing the image." 2>&1 | tee "$RUNNER_TEMP/tx.log"
+          echo "=== TEST C ($(date -u +%H:%M:%S) UTC) ==="
+          timeout --kill-after=10s 240 opencode run --standalone --auto -m "google/gemini-3.5-flash-lite" \
+            "Use the read tool on review/all.jpg and describe what you see in one short sentence, then finish." 2>&1 | tee "$RUNNER_TEMP/tc.log"
           echo "exit ${PIPESTATUS[0]}"
-          tail -n 40 "$HOME/.local/share/opencode/log/opencode.log" | grep -E "ERROR|WARN|shutdown" || true
-
-      - name: "Test Y: cat big text then image"
-        shell: bash
-        env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: |
-          export PATH="$HOME/.opencode/bin:$PATH"
-          cd "$HOME/t"
-          set +e
-          echo "=== TEST Y ($(date -u +%H:%M:%S) UTC) ==="
-          timeout --kill-after=10s 200 opencode run --standalone --auto -m "google/gemini-3.5-flash-lite" \
-            "Run this bash command: cat $HOME/t/big.txt . Then call the read tool on $HOME/t/d_2196x4264.jpg. Then reply with one sentence describing the image." 2>&1 | tee "$RUNNER_TEMP/ty.log"
-          echo "exit ${PIPESTATUS[0]}"
-          tail -n 40 "$HOME/.local/share/opencode/log/opencode.log" | grep -E "ERROR|WARN|shutdown" || true
+          echo "--- opencode log errors ---"
+          grep -E 'level=(ERROR|WARN)' "$HOME/.local/share/opencode/log/opencode.log" | tail -n 20 || true
+          echo "--- opencode log tail ---"
+          tail -n 20 "$HOME/.local/share/opencode/log/opencode.log" || true
+          ls -la "$HOME/.local/share/opencode/log/" || true
+          echo "--- memory after ---"
+          free -m
+          pgrep -af 'opencode|chrome' | head -n 10 || true
