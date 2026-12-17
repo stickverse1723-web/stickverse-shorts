@@ -1,4 +1,4 @@
-name: Debug image read
+name: Debug plugin load
 
 on:
   workflow_dispatch:
@@ -6,7 +6,7 @@ on:
 jobs:
   debug:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - name: Install OpenCode CLI
         shell: bash
@@ -16,11 +16,11 @@ jobs:
           echo "$HOME/.opencode/bin" >> "$GITHUB_PATH"
           "$HOME/.opencode/bin/opencode" --version
 
-      - name: Configure OpenCode (Gemini)
+      - name: Configure OpenCode (Gemini) + retry plugin
         shell: bash
         run: |
           set -e
-          mkdir -p "$HOME/.config/opencode"
+          mkdir -p "$HOME/.config/opencode/plugins" "$HOME/t"
           cat > "$HOME/.config/opencode/opencode.json" <<'JSON'
           {
             "$schema": "https://opencode.ai/config.json",
@@ -32,46 +32,43 @@ jobs:
             }
           }
           JSON
+          cat > "$HOME/.config/opencode/plugins/gemini-retry.js" <<'JS'
+          import fs from "node:fs";
+          const LOG = process.env.OC_PLUGIN_LOG || "/tmp/oc-retry-plugin.log";
+          function log(line) { try { fs.appendFileSync(LOG, `${new Date().toISOString()} ${line}\n`); } catch {} }
+          export default {
+            id: "gemini-retry",
+            async setup(ctx) {
+              log("plugin loaded version=" + (ctx.app && ctx.app.version));
+              await ctx.session.hook("retry", (event) => {
+                const e = event.error || {};
+                const msg = String(e.message || "");
+                const status = e.status;
+                const isRate = status === 429 || /rate limit|too many requests|resource_exhausted|quota exceeded|high demand|overloaded/i.test(msg);
+                const isDaily = /per day|perday|daily limit|requests per day|rpd/i.test(msg);
+                log(`retry attempt=${event.attempt} status=${status} type=${e.type} msg=${msg.slice(0, 200)} decision=${JSON.stringify(event.decision)} -> ${isRate && !isDaily}`);
+                if (isRate && !isDaily && event.attempt <= 10) {
+                  event.decision = { retry: true, delay: 30000 };
+                }
+              });
+            },
+          };
+          JS
+          echo "plugin written"
 
-      - name: System deps + example project with Chrome sheet
-        shell: bash
-        run: |
-          set -e
-          if ! command -v ffmpeg >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; fi
-          if ! command -v google-chrome >/dev/null && ! command -v google-chrome-stable >/dev/null; then
-            wget -q -O /tmp/chrome.deb https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
-            sudo apt-get update -qq && sudo apt-get install -y -qq /tmp/chrome.deb
-          fi
-          mkdir -p "$HOME/t"
-          git clone -q --depth 1 https://github.com/stickverse1723-web/stickverse-shorts.git "$HOME/t/repo"
-          cp -R "$HOME/t/repo/skill/styles/stick-story/example" "$HOME/t/proj"
-          cd "$HOME/t/proj"
-          node tools/capture.mjs check | tail -n 4
-          node tools/capture.mjs sheet review/all.jpg 0.5 10
-          ls -la review/
-          echo "--- memory ---"
-          free -m
-          (cat /sys/fs/cgroup/memory.max /sys/fs/cgroup/memory.peak 2>/dev/null) || true
-          echo "--- leftover chrome ---"
-          pgrep -af chrome | head -n 5 || true
-
-      - name: "Test: read sheet image after Chrome sheet (relative path, cwd=proj)"
+      - name: Test plugin loads
         shell: bash
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
           export PATH="$HOME/.opencode/bin:$PATH"
-          cd "$HOME/t/proj"
+          cd "$HOME/t"
           set +e
-          echo "=== TEST C ($(date -u +%H:%M:%S) UTC) ==="
-          timeout --kill-after=10s 240 opencode run --standalone --auto -m "google/gemini-3.5-flash-lite" \
-            "Use the read tool on review/all.jpg and describe what you see in one short sentence, then finish." 2>&1 | tee "$RUNNER_TEMP/tc.log"
+          echo "=== TEST PLOAD ($(date -u +%H:%M:%S) UTC) ==="
+          timeout --kill-after=10s 150 opencode run --standalone --auto -m "google/gemini-3.5-flash-lite" \
+            "Reply with exactly: PLUGIN_TEST_OK" 2>&1 | tee "$RUNNER_TEMP/tp.log"
           echo "exit ${PIPESTATUS[0]}"
-          echo "--- opencode log errors ---"
-          grep -E 'level=(ERROR|WARN)' "$HOME/.local/share/opencode/log/opencode.log" | tail -n 20 || true
-          echo "--- opencode log tail ---"
-          tail -n 20 "$HOME/.local/share/opencode/log/opencode.log" || true
-          ls -la "$HOME/.local/share/opencode/log/" || true
-          echo "--- memory after ---"
-          free -m
-          pgrep -af 'opencode|chrome' | head -n 10 || true
+          echo "--- plugin log ---"
+          cat /tmp/oc-retry-plugin.log 2>/dev/null || echo "NO PLUGIN LOG"
+          echo "--- opencode plugin errors ---"
+          grep -iE 'plugin|retry|ERROR|WARN' "$HOME/.local/share/opencode/log/opencode.log" | tail -n 30 || true
