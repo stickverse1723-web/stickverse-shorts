@@ -110,7 +110,7 @@ jobs:
           cat > "$HOME/.config/opencode/opencode.json" <<'JSON'
           {
             "$schema": "https://opencode.ai/config.json",
-            "model": "google/gemini-3-flash-preview",
+            "model": "google/gemini-3.5-flash-lite",
             "providers": {
               "google": {
                 "env": ["GEMINI_API_KEY"]
@@ -145,7 +145,7 @@ jobs:
           opencode --version
           cd "$HOME/faceless-shorts"
           timeout --kill-after=30s 5400 opencode run --standalone --auto \
-            -m "google/gemini-3-flash-preview" \
+            -m "google/gemini-3.5-flash-lite" \
             "$(cat "$RUNNER_TEMP/prompt.txt")" 2>&1 | tee "$RUNNER_TEMP/agent.log"
 
       - name: Collect outputs

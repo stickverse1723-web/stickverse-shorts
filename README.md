@@ -23,7 +23,7 @@ Actions tab → **Daily Short** → **Run workflow** → pick `morning` or `even
 - `projects/` — script.json + src/shots.js of each cloud-produced Short (history).
 
 ## Secrets (Settings → Secrets and variables → Actions)
-- `GEMINI_API_KEY` — Google AI Studio key for the agent model (`google/gemini-3-flash-preview`).
+- `GEMINI_API_KEY` — Google AI Studio key for the agent model (`google/gemini-3.5-flash-lite`).
 - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN` — OAuth desktop client + refresh token with scope `https://www.googleapis.com/auth/youtube.upload`.
 
 No secrets are stored in this repository. Workflow logs are public (public repo); GitHub masks secret values automatically.
