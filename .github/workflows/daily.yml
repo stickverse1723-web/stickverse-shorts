@@ -1,8 +1,9 @@
 name: Daily Short
 
+# Morning 09:00 IST = 03:30 UTC | Evening 17:00 IST = 11:30 UTC
 on:
   schedule:
-    - cron: '30 2 * * *'    # 08:00 IST (morning slot)
+    - cron: '0 3 * * *'    # 09:00 IST (morning slot)
     - cron: '30 11 * * *'   # 17:00 IST (evening slot)
   workflow_dispatch:
     inputs:
@@ -13,15 +14,26 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 concurrency:
   group: daily-short
   cancel-in-progress: false
 
 jobs:
-  short:
+  # ---------------------------------------------------------------------------------------------
+  # 1) PRODUCE: agent researches, writes, renders, fully QA's the Short (45-60 s hard gate) and
+  #    prepares metadata. This job has NO Google/YouTube credentials and never uploads anything.
+  #    On success it opens an "Approve upload" issue; the publish job then waits for approval.
+  # ---------------------------------------------------------------------------------------------
+  produce:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 90
+    outputs:
+      ready: ${{ steps.collect.outputs.ready }}
+      title: ${{ steps.collect.outputs.title }}
+      slot: ${{ steps.slot.outputs.slot }}
+      issue_number: ${{ steps.approval.outputs.issue_number }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -33,10 +45,10 @@ jobs:
           SLOT="${{ github.event.inputs.slot }}"
           if [ -z "$SLOT" ]; then
             if [ "${{ github.event_name }}" = "schedule" ]; then
-              if [ "${{ github.event.schedule }}" = "30 2 * * *" ]; then SLOT=morning; else SLOT=evening; fi
+              if [ "${{ github.event.schedule }}" = "0 3 * * *" ]; then SLOT=morning; else SLOT=evening; fi
             else
               H=$(date -u +%H)
-              if [ "$H" -lt 7 ]; then SLOT=morning; else SLOT=evening; fi
+              if [ "$H" -lt 8 ]; then SLOT=morning; else SLOT=evening; fi
             fi
           fi
           echo "slot=$SLOT" >> "$GITHUB_OUTPUT"
@@ -125,30 +137,28 @@ jobs:
           set -e
           mkdir -p "$HOME/faceless-shorts"
           cp state/_published.md state/_playbook.md "$HOME/faceless-shorts/"
-          rm -f "$HOME/faceless-shorts/.last_upload.json"
+          rm -f "$HOME/faceless-shorts/.ready.json" "$HOME/faceless-shorts/.last_upload.json"
           sed "s/__SLOT__/${{ steps.slot.outputs.slot }}/g" cloud/prompt.md > "$RUNNER_TEMP/prompt.txt"
           date +%s > "$RUNNER_TEMP/start_ts"
           echo "Published so far:"; cat state/_published.md
 
-      - name: Run agent
+      - name: Run agent (produce only, no upload)
         id: agent
         shell: bash
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
-          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
-          GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
           SLOT: ${{ steps.slot.outputs.slot }}
         run: |
           set -o pipefail
           export PATH="$HOME/.opencode/bin:$PATH"
           opencode --version
           cd "$HOME/faceless-shorts"
-          timeout --kill-after=30s 5400 opencode run --standalone --auto \
+          timeout --kill-after=30s 4500 opencode run --standalone --auto \
             -m "google/gemini-3.5-flash-lite" \
             "$(cat "$RUNNER_TEMP/prompt.txt")" 2>&1 | tee "$RUNNER_TEMP/agent.log"
 
       - name: Collect outputs
+        id: collect
         if: always()
         shell: bash
         env:
@@ -158,17 +168,18 @@ jobs:
           TS=$(cat "$RUNNER_TEMP/start_ts" 2>/dev/null || date +%s)
           python3 cloud/post_run.py collect --start-ts "$TS" --slot "${{ steps.slot.outputs.slot }}"
 
-      - name: Commit state
+      - name: Commit state and project
         if: always()
         shell: bash
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git pull -q --rebase origin main 2>/dev/null || true
           git add state projects 2>/dev/null || true
           if git diff --cached --quiet; then
             echo "No state changes to commit."
           else
-            git commit -m "Daily short $(TZ=Asia/Kolkata date +%F' '%H:%M' IST') (${{ steps.slot.outputs.slot }})"
+            git commit -m "Produce short $(TZ=Asia/Kolkata date +%F' '%H:%M' IST') (${{ steps.slot.outputs.slot }}) - awaiting approval"
             git push
           fi
 
@@ -181,9 +192,93 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-      - name: Verify publish
-        if: always()
+      - name: Verify ready for approval
         shell: bash
         env:
           AGENT_OUTCOME: ${{ steps.agent.outcome }}
-        run: python3 cloud/post_run.py verify
+        run: python3 cloud/post_run.py verify-ready
+
+      - name: Request upload approval
+        id: approval
+        if: success()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_NAME: short-${{ steps.slot.outputs.slot }}-${{ github.run_number }}
+        run: python3 cloud/approval_issue.py --result dist/result.json --artifact "$ARTIFACT_NAME"
+
+  # ---------------------------------------------------------------------------------------------
+  # 2) PUBLISH: waits for the channel owner's approval (environment youtube-upload has required
+  #    reviewer stickverse1723-web). Only then uploads the exact artifact public and logs it.
+  # ---------------------------------------------------------------------------------------------
+  publish:
+    needs: produce
+    if: needs.produce.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: youtube-upload
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Ensure ffprobe
+        shell: bash
+        run: |
+          if ! command -v ffprobe >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; fi
+          ffprobe -version | head -n1
+
+      - name: Download produced artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: short-${{ needs.produce.outputs.slot }}-${{ github.run_number }}
+          path: dist
+
+      - name: Upload to YouTube (approved)
+        shell: bash
+        env:
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
+        run: |
+          python3 cloud/publish_approved.py --dist dist --state state/_published.md --marker "$RUNNER_TEMP/.last_upload.json"
+
+      - name: Commit published log
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state/_published.md
+          if git diff --cached --quiet; then
+            echo "No published-log change."
+            exit 0
+          fi
+          git commit -m "Publish approved short $(TZ=Asia/Kolkata date +%F' '%H:%M' IST') (${{ needs.produce.outputs.slot }})"
+          for i in 1 2 3; do
+            if git push origin HEAD:main; then exit 0; fi
+            git pull -q --rebase origin main || true
+            sleep 5
+          done
+          echo "Failed to push published log after retries"
+          exit 1
+
+      - name: Comment on approval issue
+        if: always()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ needs.produce.outputs.issue_number }}
+        run: |
+          [ -z "$ISSUE_NUMBER" ] && exit 0
+          RUN_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          URL=""
+          if [ -f dist/upload.json ]; then
+            URL=$(python3 -c "import json;print(json.load(open('dist/upload.json',encoding='utf-8')).get('url',''))")
+          fi
+          if [ -n "$URL" ]; then
+            gh issue comment "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --body "✅ Approved, uploaded and verified: $URL"
+            gh issue close "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --comment "Published and logged in state/_published.md."
+          else
+            gh issue comment "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --body "❌ The upload did not complete. Nothing was published or logged. See the run: $RUN_URL"
+          fi

@@ -7,8 +7,9 @@ Run from the GitHub Actions runner with env:
   python3 upload_youtube.py --file renders/name.mp4 --title "Title #shorts" \
       --description "1-2 sentences #shorts" --tags "shorts,stickman,story,animation,motivation" --category 27
 
-Validates everything first (title, tags, category, video file with ffprobe), then does a resumable upload,
-prints UPLOAD_OK <url>, and writes ~/faceless-shorts/.last_upload.json. Exits non-zero on any problem.
+Validates everything first (title, tags, category, video file with ffprobe, duration 45-60 s), then does a
+resumable upload, prints UPLOAD_OK <url>, and writes ~/faceless-shorts/.last_upload.json. Add --validate-only
+to check a video/title/tags without any network call or upload. Exits non-zero on any problem.
 """
 import argparse, json, os, re, subprocess, sys, time, http.client, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
@@ -39,8 +40,8 @@ def probe_video(path: Path):
         fail("file has no audio stream (narration/music missing) - refusing to publish a silent video")
     dur = float(info.get("format", {}).get("duration") or 0)
     w, h = int(v.get("width") or 0), int(v.get("height") or 0)
-    if dur < 12 or dur > 60.5:
-        fail(f"duration {dur:.1f}s is outside 12-60s (Shorts must be 60s or less and not half-finished)")
+    if dur < 45.0 or dur > 60.0:
+        fail(f"duration {dur:.2f}s is outside the required 45-60s range (hard gate)")
     if h <= w:
         fail(f"video is {w}x{h}, not vertical")
     if w < 720 or h < 1280:
@@ -87,8 +88,6 @@ def validate(a):
     if size > 300 * 1024 * 1024:
         fail(f"video file is too large for a Short ({size/1e6:.1f} MB): {p}")
     dur, w, h, acodec = probe_video(p)
-    if dur > 60:
-        fail(f"duration {dur:.2f}s exceeds 60 s")
     return title, desc, tags, p, size, dur, w, h
 
 
@@ -174,9 +173,13 @@ def main():
     ap.add_argument("--tags", required=True)
     ap.add_argument("--category", required=True)
     ap.add_argument("--marker", default=str(DEFAULT_MARKER))
+    ap.add_argument("--validate-only", action="store_true", help="validate metadata + MP4 duration 45-60 s, no network")
     a = ap.parse_args()
 
     title, desc, tags, p, size, dur, w, h = validate(a)
+    if a.validate_only:
+        print(f"VALIDATION_OK {title!r} ({dur:.2f}s, {w}x{h}, {len(tags)} tags, category {a.category}, {size} bytes)")
+        return
     token = get_access_token()
     loc = start_upload(token, title, desc, tags, a.category, size)
     data = upload_bytes(loc, token, p, size)
