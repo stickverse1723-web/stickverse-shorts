@@ -28,7 +28,7 @@ jobs:
   # ---------------------------------------------------------------------------------------------
   produce:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     outputs:
       ready: ${{ steps.collect.outputs.ready }}
       title: ${{ steps.collect.outputs.title }}
@@ -155,19 +155,24 @@ jobs:
           cd "$HOME/faceless-shorts"
           : > "$RUNNER_TEMP/agent.log"
           AGENT_OK=0
-          for attempt in 1 2; do
-            echo "=== agent attempt $attempt ($(date -u +%H:%M:%S) UTC) ===" | tee -a "$RUNNER_TEMP/agent.log"
-            if timeout --kill-after=30s 2400 opencode run --standalone --auto \
-              -m "google/gemini-3.5-flash-lite" \
+          MODELS=("google/gemini-3.5-flash-lite" "google/gemini-3.1-flash-lite" "google/gemini-flash-lite-latest")
+          for idx in 0 1 2; do
+            MODEL="${MODELS[$idx]}"
+            attempt=$((idx + 1))
+            echo "=== agent attempt $attempt model=$MODEL ($(date -u +%H:%M:%S) UTC) ===" | tee -a "$RUNNER_TEMP/agent.log"
+            if timeout --kill-after=30s 1800 opencode run --standalone --auto \
+              -m "$MODEL" \
               "$(cat "$RUNNER_TEMP/prompt.txt")" 2>&1 | tee -a "$RUNNER_TEMP/agent.log"; then
               AGENT_OK=1
               break
             fi
-            echo "=== agent attempt $attempt failed ($(date -u +%H:%M:%S) UTC) ===" | tee -a "$RUNNER_TEMP/agent.log"
+            echo "=== agent attempt $attempt failed model=$MODEL ($(date -u +%H:%M:%S) UTC) ===" | tee -a "$RUNNER_TEMP/agent.log"
+            echo "--- opencode log tail ---" | tee -a "$RUNNER_TEMP/agent.log"
+            tail -n 80 "$HOME/.local/share/opencode/log/opencode.log" 2>/dev/null | tee -a "$RUNNER_TEMP/agent.log" || true
             pkill -f 'opencode serve --stdio' 2>/dev/null || true
-            if [ "$attempt" = "1" ]; then
-              rm -f "$HOME/faceless-shorts/.ready.json"
-              echo "Retrying the agent once in 45s..."
+            rm -f "$HOME/faceless-shorts/.ready.json"
+            if [ "$attempt" -lt 3 ]; then
+              echo "Retrying the agent in 45s with the next model..."
               sleep 45
             fi
           done
