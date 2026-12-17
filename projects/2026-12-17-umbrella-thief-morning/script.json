@@ -1,0 +1,24 @@
+{
+  "title": "When Someone Borrows Your Umbrella Forever #shorts",
+  "voice": "am_puck",
+  "speed": 1.0,
+  "lead": 0.35,
+  "outro": 1.0,
+  "gap": 0.26,
+  "music": "bed",
+  "sources": [
+    "Everyday observational comedy & tiffin/office culture insights",
+    "Social psychology of borrowed items and polite neighbor dynamics"
+  ],
+  "lines": [
+    { "text": "Have you ever lent your favorite umbrella to a friend, and never saw it again?", "caps": "Ever lent your *umbrella | to a *friend | and *never saw it again?" },
+    { "text": "Well, it starts innocently on a rainy Monday morning.", "caps": "Starts *innocently | on a rainy *Monday morning." },
+    { "text": "They look at the sky, look at you, and ask with puppy eyes.", "caps": "Look at the *sky | ask with *puppy eyes." },
+    { "text": "You say yes, because you're a kind soul.", "caps": "You say *yes | like a *kind soul." },
+    { "text": "Big mistake.", "caps": "Big *mistake." },
+    { "text": "Weeks pass. The sun is shining bright, but your umbrella is gone.", "caps": "Weeks *pass. | Sun is *shining | umbrella is *gone." },
+    { "text": "Then you spot it standing right by their desk.", "caps": "Then you *spot it | right by *their desk." },
+    { "text": "Do you steal it back, or just stare in silent rage?", "caps": "Steal it *back | or stare in *silent rage?" },
+    { "text": "Tell me in the comments, which one are you?", "caps": "Tell me in the *comments, | which one are *you?" }
+  ]
+}
