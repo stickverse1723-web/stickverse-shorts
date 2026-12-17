@@ -40,14 +40,7 @@ jobs:
           if ! command -v ffmpeg >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; fi
           mkdir -p "$HOME/t"
           ffmpeg -v error -y -f lavfi -i "nullsrc=s=2196x4652,geq=random(1)*255:128:128" -frames:v 1 -q:v 3 "$HOME/t/d_2196x4264.jpg"
-          python3 - <<'PY'
-import random
-words = ["alpha","bravo","charlie","delta","echo","foxtrot","golf","hotel","india","juliet"]
-lines = []
-for i in range(1400):
-    lines.append(f"line {i:04d}: " + " ".join(random.choice(words) for _ in range(14)))
-open("/home/runner/t/big.txt","w").write("\n".join(lines)+"\n")
-PY
+          seq 1 1500 | awk '{print "line "$0" alpha bravo charlie delta echo foxtrot golf hotel india juliet alpha bravo charlie delta"}' > "$HOME/t/big.txt"
           ls -la "$HOME/t"
 
       - name: "Test X: read big text then image"
@@ -62,7 +55,7 @@ PY
           timeout --kill-after=10s 200 opencode run --standalone --auto -m "google/gemini-3.5-flash-lite" \
             "Call the read tool on $HOME/t/big.txt. Then call the read tool on $HOME/t/d_2196x4264.jpg. Then reply with one sentence describing the image." 2>&1 | tee "$RUNNER_TEMP/tx.log"
           echo "exit ${PIPESTATUS[0]}"
-          tail -n 25 "$HOME/.local/share/opencode/log/opencode.log" | grep -E "ERROR|WARN|shutdown" || true
+          tail -n 40 "$HOME/.local/share/opencode/log/opencode.log" | grep -E "ERROR|WARN|shutdown" || true
 
       - name: "Test Y: cat big text then image"
         shell: bash
@@ -76,4 +69,4 @@ PY
           timeout --kill-after=10s 200 opencode run --standalone --auto -m "google/gemini-3.5-flash-lite" \
             "Run this bash command: cat $HOME/t/big.txt . Then call the read tool on $HOME/t/d_2196x4264.jpg. Then reply with one sentence describing the image." 2>&1 | tee "$RUNNER_TEMP/ty.log"
           echo "exit ${PIPESTATUS[0]}"
-          tail -n 25 "$HOME/.local/share/opencode/log/opencode.log" | grep -E "ERROR|WARN|shutdown" || true
+          tail -n 40 "$HOME/.local/share/opencode/log/opencode.log" | grep -E "ERROR|WARN|shutdown" || true
