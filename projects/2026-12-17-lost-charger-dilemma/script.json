@@ -1,0 +1,27 @@
+{
+  "title": "When Your Phone Dies Right Before UPI Payment #shorts",
+  "voice": "am_puck",
+  "speed": 1.0,
+  "lead": 0.35,
+  "outro": 1.0,
+  "gap": 0.26,
+  "music": "bed",
+  "sources": [
+    "Everyday Indian urban survival observation (UPI QR code scanner at chai stall / auto / grocery store)",
+    "Relatable everyday comedy trope (phone battery dying at the worst possible moment)"
+  ],
+  "lines": [
+    { "text": "Have you ever ordered a hot cup of chai, finished every single sip, and your phone dies right at the QR scanner?", "caps": "Ordered hot *chai | finished every sip | phone dies at *scanner?" },
+    { "text": "That exact microsecond when your battery icon flashes zero percent and turns completely black...", "caps": "Microsecond battery *zero | turns completely *black..." },
+    { "text": "...and the local chaiwala stares straight into your soul with pure silence.", "caps": "And the *chaiwala | stares right into *soul | with pure *silence." },
+    { "text": "Absolute panic mode instantly activates across your entire body.", "caps": "Absolute panic *mode | instantly *activates." },
+    { "text": "You start frantically tapping the dead glass screen like you are trying to break open a vault.", "caps": "Frantically tapping *glass | like breaking a *vault." },
+    { "text": "Then you desperately pat every single pocket for loose coins you forgot were hiding there.", "caps": "Desperately patting *pockets | for loose *coins." },
+    { "text": "And just when you think all hope is lost, the ultimate emergency rescue move!", "caps": "All hope *lost | ultimate *rescue | move!" },
+    { "text": "Borrowing a complete stranger's phone to log into your own UPI app.", "caps": "Borrowing strangers *phone | to log into *UPI." },
+    { "text": "Except their phone battery is sitting right at four percent too!", "caps": "Their phone *battery | sitting at four *percent!" },
+    { "text": "Well, we have all survived that terrifying morning heart attack.", "caps": "We have all *survived | that *heart attack." },
+    { "text": "Which app do you panic about losing most? Tell me in the comments down below!", "caps": "Which app do you *panic | about? *Tell me | in comments!" },
+    { "text": "Make sure to hit subscribe for more funny everyday stories!", "caps": "Hit *subscribe | for more funny *stories!" }
+  ]
+}
