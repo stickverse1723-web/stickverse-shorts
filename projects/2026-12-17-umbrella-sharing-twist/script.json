@@ -1,5 +1,5 @@
 {
-  "title": "What If The Power Went Out For 3 Days?",
+  "title": "The Strange Mystery of the Borrowed Umbrella #shorts",
   "voice": "am_puck",
   "speed": 1.0,
   "lead": 0.35,
@@ -7,21 +7,20 @@
   "gap": 0.26,
   "music": "bed",
   "sources": [
-    "American Red Cross, Power Outage Safety (fridge keeps food cold ~4 hours if unopened; a full freezer ~48 hours; use flashlights, not candles; disconnect electronics to avoid surge damage)",
-    "Ready.gov, Water (store at least one gallon of water per person per day)"
+    "Everyday Indian Life & Office Observations, Monsoon & Rainy Season Social Etiquette",
+    "Social psychology of borrowed items and polite memory lapses"
   ],
   "lines": [
-    { "text": "What would you do if the power went out for three whole days in the middle of winter?", "caps": "What would *you | do if the *power | went *out | in *winter?" },
-    { "text": "It's nine at night, a fierce blizzard is howling outside, and suddenly everything goes completely dark.", "caps": "Nine at *night | a fierce *blizzard | everything goes *dark." },
-    { "text": "Step one: don't touch the kitchen fridge.", "caps": "Step *one: | don't touch | the *fridge." },
-    { "text": "If you keep it closed, your food stays cold for about four hours, and a full freezer lasts two solid days.", "caps": "Keep it *closed | food stays *cold | four *hours | freezer *lasts | two *days." },
-    { "text": "Step two: grab a heavy duty flashlight, absolutely not a candle.", "caps": "Step *two: | grab a *flashlight | not a *candle." },
-    { "text": "Candles in dark rooms during a blackout are a massive fire hazard.", "caps": "Candles and *dark | rooms are | a *fire hazard." },
-    { "text": "Step three: fill clean bottles with safe drinking water right away,", "caps": "Step *three: | fill clean *bottles | with *water | right *away," },
-    { "text": "aiming for about one gallon per person, every single day.", "caps": "one *gallon | per *person, | every *day." },
-    { "text": "Step four: unplug all your sensitive electronics from the wall sockets,", "caps": "Step *four: | unplug all | your *electronics," },
-    { "text": "because when the power eventually returns, a sudden electrical surge can fry every single one of them.", "caps": "power returns *back | a *surge | can *fry them." },
-    { "text": "Day three: the neighborhood lights finally flicker back on.", "caps": "Day *three: | the *lights | flicker back *on." },
-    { "text": "And because you prepared properly from the very start, you're totally safe and completely fine.", "caps": "You were *ready, | so you're *totally fine." }
+    { "text": "We have all lent our favorite umbrella to that one neighbor when it started pouring outside.", "caps": "Lent your *favorite | umbrella to a *neighbor | in the heavy *rain?" },
+    { "text": "Week one: they swear on their lives they will return it right after the storm passes.", "caps": "Week *one: | 'I will return it *tomorrow!'" },
+    { "text": "Month six: that exact umbrella is now proudly displayed as a member of their living room furniture.", "caps": "Month *six: | part of their *furniture." },
+    { "text": "And when you finally knock on their heavy wooden door to politely ask for it back,", "caps": "When you *knock | to ask for it *back," },
+    { "text": "they look at you in absolute shock, as if you just demanded the spare keys to their brand new car.", "caps": "they look at *you | like a *car." },
+    { "text": "Step one: inspect your hallway coat rack and count how many missing handles are staring right back at you.", "caps": "Step *one: | check your *coat rack | for missing *handles." },
+    { "text": "Step two: remember that once an umbrella crosses someone else's doorstep, it enters a parallel dimension.", "caps": "Step *two: | once it *crosses | a doorstep, it's *gone." },
+    { "text": "Step three: accept that you are now officially an umbrella donor to the entire neighborhood.", "caps": "Step *three: | you are now | an umbrella *donor." },
+    { "text": "Which type are you in your society: the silent forgetter who buys a brand new one every single week,", "caps": "Which type are *you: | the silent *forgetter," },
+    { "text": "or the undercover detective who tracks down every lost item across the city?", "caps": "or the *detective | tracking it *down?" },
+    { "text": "Tell me your best umbrella disappearance story in the comments below.", "caps": "Tell me in the *comments!" }
   ]
 }
