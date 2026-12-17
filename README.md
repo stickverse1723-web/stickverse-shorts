@@ -19,6 +19,22 @@ This repository runs the faceless-shorts pipeline for the **Stickverse** YouTube
 ## Run manually
 Actions tab -> **Daily Short** -> **Run workflow** -> pick `morning` or `evening` (or leave empty). Still requires approval before upload.
 
+## Telegram notifications (notify only - approval stays on GitHub)
+Optionally the pipeline pings your Telegram whenever a Short is ready for approval, gets published, or a run fails:
+- **Approval needed** - title, duration, style, topic + two buttons: **Approve or reject on GitHub** (the run page) and **Details & preview artifact** (the approval issue).
+- **Published** - title + **Watch on YouTube** button.
+- **Failed** - stage + reason + run-log link (nothing uploaded).
+
+Telegram is only a notification channel: approving still requires logging in to GitHub and clicking **Review deployments -> Approve and deploy**, so a forwarded message/link cannot approve anything. Messages contain no secrets - only the title, duration, public links.
+
+Setup (one time):
+1. In Telegram open **@BotFather** -> `/newbot` -> pick a name and a username ending in `bot` -> copy the HTTP API token.
+2. Send `/start` to your new bot from your own Telegram account.
+3. Add repo secrets (Settings -> Secrets and variables -> Actions):
+   - `TELEGRAM_BOT_TOKEN` - the BotFather token.
+   - `TELEGRAM_CHAT_ID` - your numeric Telegram user id (e.g. from `https://api.telegram.org/bot<TOKEN>/getUpdates` -> `message.chat.id`, or @userinfobot).
+4. If these secrets are absent the notification steps print `TELEGRAM_SKIPPED` and the pipeline runs normally. If Telegram is down the upload/approval flow is unaffected (`notify_telegram.py` never fails the job).
+
 ## Files
 - `.github/workflows/daily.yml` - schedule, produce job, approval-gated publish job, verification, commits, artifacts.
 - `cloud/prompt.md` - the instructions the agent follows each run (45-60 s hard gate, no upload, `.ready.json`).
@@ -26,6 +42,7 @@ Actions tab -> **Daily Short** -> **Run workflow** -> pick `morning` or `evening
 - `cloud/post_run.py` - `collect` (state/project/dist, validates `.ready.json`, writes `result.json` + job summary) and `verify-ready` (fails the produce job unless the video passed every check).
 - `cloud/approval_issue.py` - opens the "Approve upload" issue that asks the owner for approval.
 - `cloud/publish_approved.py` - runs in the approved `publish` job: uploads the artifact, appends `state/_published.md`, writes `dist/upload.json`.
+- `cloud/notify_telegram.py` - Telegram notifications (approval needed / published / failed); notify-only, no approval power, no secrets in messages.
 - `skill/` - the faceless-shorts skill (scripts, styles, examples).
 - `state/_published.md` - every published Short (topic/title dedupe log). `state/_playbook.md` - what wins on the channel.
 - `projects/` - script.json + src/shots.js of each cloud-produced Short (history).

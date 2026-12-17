@@ -207,6 +207,28 @@ jobs:
           ARTIFACT_NAME: short-${{ steps.slot.outputs.slot }}-${{ github.run_number }}
         run: python3 cloud/approval_issue.py --result dist/result.json --artifact "$ARTIFACT_NAME"
 
+      - name: Notify Telegram (approval needed)
+        if: success()
+        shell: bash
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          ISSUE_URL: ${{ steps.approval.outputs.issue_url }}
+        run: |
+          python3 cloud/notify_telegram.py approval --result dist/result.json \
+            --issue-url "$ISSUE_URL" \
+            --run-url "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+
+      - name: Notify Telegram (produce failed)
+        if: failure()
+        shell: bash
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python3 cloud/notify_telegram.py failed --stage produce --result dist/result.json \
+            --run-url "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+
   # ---------------------------------------------------------------------------------------------
   # 2) PUBLISH: waits for the channel owner's approval (environment youtube-upload has required
   #    reviewer stickverse1723-web). Only then uploads the exact artifact public and logs it.
@@ -236,6 +258,7 @@ jobs:
           path: dist
 
       - name: Upload to YouTube (approved)
+        id: upload
         shell: bash
         env:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
@@ -281,4 +304,18 @@ jobs:
             gh issue close "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --comment "Published and logged in state/_published.md."
           else
             gh issue comment "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --body "❌ The upload did not complete. Nothing was published or logged. See the run: $RUN_URL"
+          fi
+
+      - name: Notify Telegram (publish result)
+        if: always()
+        shell: bash
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          RUN_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          if [ -f dist/upload.json ]; then
+            python3 cloud/notify_telegram.py published --result dist/result.json --upload dist/upload.json
+          else
+            python3 cloud/notify_telegram.py failed --stage publish --result dist/result.json --run-url "$RUN_URL"
           fi
