@@ -54,6 +54,20 @@ jobs:
           echo "small exit=$?" | tee -a "$RUNNER_TEMP/r1.log"
           cat "$RUNNER_TEMP/r1.log"
 
+      - name: Read huge image
+        shell: bash
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          export PATH="$HOME/.opencode/bin:$PATH"
+          cd "$HOME/t"
+          ffmpeg -v error -y -f lavfi -i "nullsrc=s=2200x4300,geq=random(1)*255:128:128" -frames:v 1 -q:v 3 "$HOME/t/huge.jpg"
+          ls -la "$HOME/t"
+          set +e
+          timeout --kill-after=10s 150 opencode run --standalone --auto -m "google/gemini-3.5-flash-lite" "Use the read tool on $HOME/t/huge.jpg, describe what you see in one short sentence, then finish." > "$RUNNER_TEMP/r3.log" 2>&1
+          echo "huge exit=$?" | tee -a "$RUNNER_TEMP/r3.log"
+          cat "$RUNNER_TEMP/r3.log"
+
       - name: Read large image
         shell: bash
         env:
