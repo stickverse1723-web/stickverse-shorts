@@ -1,7 +1,8 @@
-﻿# Published shorts
+# Published shorts
 
 Date | Topic | Style | Title | Link
 ---|---|---|---|---
 2026-12-16 | What Happens When You Hold Your Breath Too Long #shorts | Inside Out | What Happens When You Hold Your Breath Too Long #shorts | https://www.youtube.com/watch?v=ySEcgJI1aiQ
 2026-12-17 | Borrowed umbrella forever dilemma | Stick Story | When Someone Borrows Your Umbrella Forever #shorts | https://www.youtube.com/watch?v=BYZphmzZ-2Y
 2026-12-21 | The 5 AM Alarm That Built My Future | Stick Story | The 5 AM Alarm That Built My Future #shorts | https://www.youtube.com/watch?v=3Y8NFgDjdtQ
+2026-12-21 | Mother's midnight kitchen lie | Stick Story | The Lie My Mother Told Every Night #shorts | https://www.youtube.com/watch?v=wWXAXOpUM_Q
