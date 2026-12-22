@@ -6,3 +6,4 @@ Date | Topic | Style | Title | Link
 2026-12-17 | Borrowed umbrella forever dilemma | Stick Story | When Someone Borrows Your Umbrella Forever #shorts | https://www.youtube.com/watch?v=BYZphmzZ-2Y
 2026-12-21 | The 5 AM Alarm That Built My Future | Stick Story | The 5 AM Alarm That Built My Future #shorts | https://www.youtube.com/watch?v=3Y8NFgDjdtQ
 2026-12-21 | Mother's midnight kitchen lie | Stick Story | The Lie My Mother Told Every Night #shorts | https://www.youtube.com/watch?v=wWXAXOpUM_Q
+2026-12-22 | cobbler trust repaid | Stick Story | He Fixed My Shoe on Credit. I Came Back Years Later #shorts | https://www.youtube.com/watch?v=ZB8jTnFuO5s
