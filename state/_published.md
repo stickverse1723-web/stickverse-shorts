@@ -8,3 +8,4 @@ Date | Topic | Style | Title | Link
 2026-12-21 | Mother's midnight kitchen lie | Stick Story | The Lie My Mother Told Every Night #shorts | https://www.youtube.com/watch?v=wWXAXOpUM_Q
 2026-12-22 | cobbler trust repaid | Stick Story | He Fixed My Shoe on Credit. I Came Back Years Later #shorts | https://www.youtube.com/watch?v=ZB8jTnFuO5s
 2026-12-22 | hostel fire 2 AM survival | Stick Story | What If Your Hostel Catches Fire at 2 AM #shorts | https://www.youtube.com/watch?v=M3GIrm8QDWE
+2026-12-23 | golden key con caper (toon 3D) | Ricks Clips toon 3D | He Sells Keys to Vaults That Don't Exist #shorts | https://www.youtube.com/watch?v=6-Ek-OBG80c
