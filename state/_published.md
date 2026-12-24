@@ -10,3 +10,4 @@ Date | Topic | Style | Title | Link
 2026-12-22 | hostel fire 2 AM survival | Stick Story | What If Your Hostel Catches Fire at 2 AM #shorts | https://www.youtube.com/watch?v=M3GIrm8QDWE
 2026-12-23 | golden key con caper (toon 3D) | Ricks Clips toon 3D | He Sells Keys to Vaults That Don't Exist #shorts | https://www.youtube.com/watch?v=6-Ek-OBG80c
 2026-12-23 | mom's real name (toon 3D) | Ricks Clips toon 3D | I Didn't Know My Mom's Real Name #shorts | https://www.youtube.com/watch?v=JekOtc_kBcA
+2026-12-24 | chai stall dad paid secretly (toon 3D) | Ricks Clips toon 3D | The Chai I Never Paid For Was From My Dad #shorts | https://www.youtube.com/watch?v=sqqahm9Wsro
