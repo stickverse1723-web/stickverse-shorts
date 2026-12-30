@@ -13,3 +13,4 @@ Date | Topic | Style | Title | Link
 2026-12-24 | chai stall dad paid secretly (toon 3D) | Ricks Clips toon 3D | The Chai I Never Paid For Was From My Dad #shorts | https://www.youtube.com/watch?v=sqqahm9Wsro
 2026-12-29 | dad's phone gallery gift (toon 3D) | Ricks Clips toon 3D | His Old Phone Was Full of Photos of Me #shorts | https://www.youtube.com/watch?v=qj3yBmu_jK8
 2026-12-29 | Best friend never ate his lunch - tiffin note | Ricks Clips toon 3D | My Best Friend Never Ate His Lunch #shorts | https://www.youtube.com/watch?v=sszLJZu9eaE
+2026-12-30 | everyone signed each other's shirts, not mine | Ricks Clips toon 3D | Everyone Signed Each Other's Shirts. Not Mine. #shorts | https://www.youtube.com/watch?v=gDUzTS8YS_w
