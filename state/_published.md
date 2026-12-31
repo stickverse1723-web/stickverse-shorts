@@ -15,3 +15,4 @@ Date | Topic | Style | Title | Link
 2026-12-29 | Best friend never ate his lunch - tiffin note | Ricks Clips toon 3D | My Best Friend Never Ate His Lunch #shorts | https://www.youtube.com/watch?v=sszLJZu9eaE
 2026-12-30 | everyone signed each other's shirts, not mine | Ricks Clips toon 3D | Everyone Signed Each Other's Shirts. Not Mine. #shorts | https://www.youtube.com/watch?v=gDUzTS8YS_w
 2026-12-30 | mom always ate the burnt roti | Ricks Clips toon 3D | Mom Always Ate the Burnt Roti #shorts | https://www.youtube.com/watch?v=Cj5FxpFfDSQ
+2026-12-31 | Why Papa's Shoulder Was Always Wet (rainy school-gate umbrella) | Ricks Clips toon 3D | Why Papa's Shoulder Was Always Wet #shorts | https://www.youtube.com/watch?v=G6B6gZo1zV0
