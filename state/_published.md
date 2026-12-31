@@ -16,3 +16,4 @@ Date | Topic | Style | Title | Link
 2026-12-30 | everyone signed each other's shirts, not mine | Ricks Clips toon 3D | Everyone Signed Each Other's Shirts. Not Mine. #shorts | https://www.youtube.com/watch?v=gDUzTS8YS_w
 2026-12-30 | mom always ate the burnt roti | Ricks Clips toon 3D | Mom Always Ate the Burnt Roti #shorts | https://www.youtube.com/watch?v=Cj5FxpFfDSQ
 2026-12-31 | Why Papa's Shoulder Was Always Wet (rainy school-gate umbrella) | Ricks Clips toon 3D | Why Papa's Shoulder Was Always Wet #shorts | https://www.youtube.com/watch?v=G6B6gZo1zV0
+2026-12-31 | Paanch Cup, Chaar Log (Paheli No. 1, highway dhaba) | Ricks Clips toon 3D | Paanch Cup Chaar Log - The Fifth Chai #shorts | https://www.youtube.com/watch?v=0dqP-rMv_as
