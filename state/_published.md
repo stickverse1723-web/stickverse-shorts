@@ -18,3 +18,4 @@ Date | Topic | Style | Title | Link
 2026-12-31 | Why Papa's Shoulder Was Always Wet (rainy school-gate umbrella) | Ricks Clips toon 3D | Why Papa's Shoulder Was Always Wet #shorts | https://www.youtube.com/watch?v=G6B6gZo1zV0
 2026-12-31 | Five Cups, Four Friends (Paheli No. 1, midnight highway dhaba) | Ricks Clips toon 3D | Five Cups, Four Friends - The Fifth Chai #shorts | https://www.youtube.com/watch?v=H9zskfp7TiA
 2027-01-01 | The Cycle That Came Back Part 1 | Ricks Clips toon 3D | The Cycle That Came Back (Part 1) #shorts | https://www.youtube.com/watch?v=Rqd2c4t5jAU
+2027-01-01 | The Umbrella That Stayed Dry (Paheli No. 2, monsoon night sweet shop) | Ricks Clips toon 3D | The Umbrella That Stayed Dry #shorts | https://www.youtube.com/watch?v=zEMil46pYSo
