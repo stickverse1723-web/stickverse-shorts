@@ -20,3 +20,4 @@ Date | Topic | Style | Title | Link
 2027-01-01 | The Cycle That Came Back Part 1 | Ricks Clips toon 3D | The Cycle That Came Back (Part 1) #shorts | https://www.youtube.com/watch?v=Rqd2c4t5jAU
 2027-01-01 | The Umbrella That Stayed Dry (Paheli No. 2, monsoon night sweet shop) | Ricks Clips toon 3D | The Umbrella That Stayed Dry #shorts | https://www.youtube.com/watch?v=zEMil46pYSo
 2027-01-02 | The Cycle That Came Back Part 2 (morning suspense, answer reveal) | Ricks Clips toon 3D | The Cycle That Came Back (Part 2) The Answer #shorts | https://www.youtube.com/watch?v=3GctqgvT-LA
+2027-01-02 | Why Did the School Bell Ring at 7 AM (Paheli No. 3, school gate) | Ricks Clips toon 3D | Why Did the School Bell Ring at 7 AM #shorts | https://www.youtube.com/watch?v=U3iImm_-6Vw
